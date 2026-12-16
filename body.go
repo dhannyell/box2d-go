@@ -1545,6 +1545,17 @@ func (bodyId BodyId) Disable() {
 	// Destroy contacts and wake bodies touching this body. This avoid floating bodies.
 	// This is necessary even for static bodies.
 	destroyBodyContacts(w, b, true)
+
+	// Unlink the body's joints before removing it from its island, as
+	// Box2D v3.2.0 does: if it is the island's last body, removing it
+	// destroys the island, which must no longer list them (#27).
+	for jointKey := b.headJointKey; jointKey != nullIndex; {
+		j := &w.joints[jointKey>>1]
+		jointKey = j.edges[jointKey&1].nextKey
+		if j.setIndex != disabledSet && j.islandId != nullIndex {
+			unlinkJoint(w, j)
+		}
+	}
 	removeBodyFromIsland(w, b)
 
 	for shapeId := b.headShapeId; shapeId != nullIndex; {
@@ -1568,9 +1579,6 @@ func (bodyId BodyId) Disable() {
 		}
 		if j.setIndex != set.setIndex && set.setIndex != staticSet {
 			panic("dbox2d: a joint of the body is in an unexpected set")
-		}
-		if j.islandId != nullIndex {
-			unlinkJoint(w, j)
 		}
 
 		jointSet := &w.solverSets[j.setIndex]

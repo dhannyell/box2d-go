@@ -696,3 +696,42 @@ func TestBodyExtentsAndClearForces(t *testing.T) {
 		t.Errorf("velocity after ClearForces = %v, want zero", v)
 	}
 }
+
+// TestDisableLastBodyOfJointIsland is dhannyell/dbox2d#27: disabling the
+// only dynamic body of an island that a joint links it into removed the
+// body from the island before unlinking the joint, so destroying the
+// emptied island found it still listed and panicked. Box2D v3.1.1 has the
+// same order (its assert compiles out of release builds); v3.2.0 unlinks
+// the joints first, as this does now.
+func TestDisableLastBodyOfJointIsland(t *testing.T) {
+	worldId := createTestWorld(t)
+	w := getWorldFromId(worldId)
+	bodyDef := DefaultBodyDef()
+	anchor := CreateBody(worldId, &bodyDef)
+	bodyDef.Type = DynamicBody
+	mover := CreateBody(worldId, &bodyDef)
+	shapeDef := DefaultShapeDef()
+	box := MakeSquare(QHalf())
+	CreatePolygonShape(mover, &shapeDef, &box)
+	jointDef := DefaultMotorJointDef()
+	jointDef.Base.BodyIdA = anchor
+	jointDef.Base.BodyIdB = mover
+	joint := CreateMotorJoint(worldId, &jointDef)
+
+	mover.Disable()
+	if got := w.joints[joint.index1-1].setIndex; got != disabledSet {
+		t.Fatalf("disabled joint set = %d, want %d", got, disabledSet)
+	}
+	validateWorld(w)
+	validateSolverSets(w)
+
+	mover.Enable()
+	if got := w.joints[joint.index1-1].setIndex; got != awakeSet {
+		t.Fatalf("enabled joint set = %d, want %d", got, awakeSet)
+	}
+	validateWorld(w)
+	validateSolverSets(w)
+	worldId.Step(QFromRatio(1, 60), 4)
+	validateWorld(w)
+	validateSolverSets(w)
+}
