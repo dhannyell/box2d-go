@@ -696,3 +696,53 @@ func TestBodyExtentsAndClearForces(t *testing.T) {
 		t.Errorf("velocity after ClearForces = %v, want zero", v)
 	}
 }
+
+// TestDisableBodyWithJoint disables and enables a body held by a motor joint
+// to a static anchor. Disable must unlink the joint before the body leaves
+// its island, because a dynamic body alone in the island empties it. A
+// kinematic body keeps the joint in the static set, which Disable must accept.
+func TestDisableBodyWithJoint(t *testing.T) {
+	cases := []struct {
+		name     string
+		bodyType BodyType
+		jointSet int
+	}{
+		{"last dynamic body of the island", DynamicBody, awakeSet},
+		{"kinematic body", KinematicBody, staticSet},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			worldId := createTestWorld(t)
+			w := getWorldFromId(worldId)
+			bodyDef := DefaultBodyDef()
+			anchor := CreateBody(worldId, &bodyDef)
+			bodyDef.Type = tc.bodyType
+			mover := CreateBody(worldId, &bodyDef)
+			shapeDef := DefaultShapeDef()
+			box := MakeSquare(QHalf())
+			CreatePolygonShape(mover, &shapeDef, &box)
+			jointDef := DefaultMotorJointDef()
+			jointDef.Base.BodyIdA = anchor
+			jointDef.Base.BodyIdB = mover
+			jointId := CreateMotorJoint(worldId, &jointDef)
+
+			check := func(stage string, wantSet int) {
+				t.Helper()
+				if got := getJointFullId(w, jointId).setIndex; got != wantSet {
+					t.Fatalf("%s: joint set = %d, want %d", stage, got, wantSet)
+				}
+				validateWorld(w)
+				validateSolverSets(w)
+			}
+
+			check("created", tc.jointSet)
+			mover.Disable()
+			check("disabled", disabledSet)
+			worldId.Step(stepDt(), 4)
+			mover.Enable()
+			check("enabled", tc.jointSet)
+			worldId.Step(stepDt(), 4)
+			check("stepped", tc.jointSet)
+		})
+	}
+}
