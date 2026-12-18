@@ -1545,37 +1545,46 @@ func (bodyId BodyId) Disable() {
 	// Destroy contacts and wake bodies touching this body. This avoid floating bodies.
 	// This is necessary even for static bodies.
 	destroyBodyContacts(w, b, true)
-	removeBodyFromIsland(w, b)
 
-	for shapeId := b.headShapeId; shapeId != nullIndex; {
-		s := &w.shapes[shapeId]
-		shapeId = s.nextShapeId
-		destroyShapeProxy(s, &w.broadPhase)
-	}
-
+	// Disabled bodies and connected joints are moved to the disabled set
 	set := &w.solverSets[b.setIndex]
 	disabledSolverSet := &w.solverSets[disabledSet]
-	transferBody(w, disabledSolverSet, set, b)
 
+	// Unlink joints and transfer them to the disabled set
 	for jointKey := b.headJointKey; jointKey != nullIndex; {
 		jointId := jointKey >> 1
 		edgeIndex := jointKey & 1
 		j := &w.joints[jointId]
 		jointKey = j.edges[edgeIndex].nextKey
 
+		// Joint may already be disabled by other body
 		if j.setIndex == disabledSet {
 			continue
 		}
-		if j.setIndex != set.setIndex && set.setIndex != staticSet {
+		if j.setIndex != set.setIndex && set.setIndex != staticSet && j.setIndex != staticSet {
 			panic("dbox2d: a joint of the body is in an unexpected set")
 		}
-		if j.islandId != nullIndex {
-			unlinkJoint(w, j)
-		}
 
+		// Remove joint from island
+		unlinkJoint(w, j)
+
+		// Transfer joint to disabled set
 		jointSet := &w.solverSets[j.setIndex]
 		transferJoint(w, disabledSolverSet, jointSet, j)
 	}
+
+	// Remove shapes from broad-phase
+	for shapeId := b.headShapeId; shapeId != nullIndex; {
+		s := &w.shapes[shapeId]
+		shapeId = s.nextShapeId
+		destroyShapeProxy(s, &w.broadPhase)
+	}
+
+	// Disabled bodies are not in an island. If the island becomes empty it will be destroyed.
+	removeBodyFromIsland(w, b)
+
+	// Transfer body sim
+	transferBody(w, disabledSolverSet, set, b)
 }
 
 // Enable returns the body to simulation. It corresponds to b2Body_Enable.
