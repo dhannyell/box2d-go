@@ -1,5 +1,7 @@
 package b2
 
+import "slices"
+
 // contactLink is a contact of an island with its two body ids, so the split
 // pass never needs to touch the contact. It corresponds to b2ContactLink in
 // src/island.h.
@@ -68,9 +70,9 @@ func createIsland(w *world, setIndex int) *island {
 	isl.setIndex = setIndex
 	isl.localIndex = len(set.islandSims)
 	isl.islandId = islandId
-	isl.bodies = nil
-	isl.contacts = nil
-	isl.joints = nil
+	isl.bodies = isl.bodies[:0]
+	isl.contacts = isl.contacts[:0]
+	isl.joints = isl.joints[:0]
 	isl.constraintRemoveCount = 0
 
 	set.islandSims = append(set.islandSims, islandSim{islandId: islandId})
@@ -100,10 +102,11 @@ func destroyIsland(w *world, islandId int) {
 		set.islandSims = set.islandSims[:lastIndex]
 	}
 
-	// Free island and id (preserve island revision)
-	isl.bodies = nil
-	isl.contacts = nil
-	isl.joints = nil
+	// Free island and id (preserve island revision). The slot keeps the
+	// storage of its arrays for the next island that takes it, per D-010.
+	isl.bodies = isl.bodies[:0]
+	isl.contacts = isl.contacts[:0]
+	isl.joints = isl.joints[:0]
 	isl.constraintRemoveCount = 0
 	isl.localIndex = nullIndex
 	isl.islandId = nullIndex
@@ -496,10 +499,8 @@ func splitIsland(w *world, baseId int) {
 		return
 	}
 
-	// Detach the arrays from the base island so destroyIsland leaves them.
-	baseIsland.bodies = nil
-	baseIsland.contacts = nil
-	baseIsland.joints = nil
+	// The base island keeps its slot until destroyIsland below, so no new
+	// island can take the storage of its arrays while they are read.
 
 	// Nil so code below doesn't accidentally use this.
 	baseIsland = nil
@@ -543,9 +544,9 @@ func splitIsland(w *world, baseId int) {
 		islandIds[i] = newIsland.islandId
 
 		// Reserve arrays to avoid wasteful growth and copies.
-		newIsland.bodies = make([]int, 0, componentBodyCounts[i])
-		newIsland.contacts = make([]contactLink, 0, componentContactCounts[i])
-		newIsland.joints = make([]jointLink, 0, componentJointCounts[i])
+		newIsland.bodies = slices.Grow(newIsland.bodies, componentBodyCounts[i])
+		newIsland.contacts = slices.Grow(newIsland.contacts, componentContactCounts[i])
+		newIsland.joints = slices.Grow(newIsland.joints, componentJointCounts[i])
 	}
 
 	// Assign bodies to new islands
