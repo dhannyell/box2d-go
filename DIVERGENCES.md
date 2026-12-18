@@ -156,7 +156,7 @@ Numbering is sequential from `D-001` and never reused.
 ### D-010 A generated array becomes a slice
 
 - Files: `array.go`, `broad_phase.go`, `distance.go`, `step.go`,
-  `shape.go`, and `body.go`
+  `shape.go`, `body.go`, and `island.go`
 - Tier: T2
 - Reason: C generates typed arrays with macros; Go slices already carry length
   and capacity.
@@ -164,8 +164,10 @@ Numbering is sequential from `D-001` and never reused.
   reference's index-repair contract. Count-plus-buffer APIs become
   caller-owned slices. Capacity affects allocation only, never a result.
   Pair, arena, bullet, chain, and simplex storage keep the same observable
-  ordering and count rules.
+  ordering and count rules. A destroyed island leaves the storage of its
+  arrays in its slot for the next island, where the reference frees it.
 - Test: `TestStepAllocatesNothing`,
+  `TestDisableEnableReusesIslandStorage`, `TestSplitReusesIslandStorage`,
   `TestSleepReusesTheStorageOfTheLastWokenSet`,
   `TestShapeDistanceWarmStartsFromTheCache`, and
   `TestGetContactDataReturnsTouchingManifold`

@@ -1,6 +1,9 @@
 package b2
 
-import "testing"
+import (
+	"testing"
+	"unsafe"
+)
 
 // linkTouching creates a contact between the first shapes of two bodies,
 // marks it touching and links it into the island graph. The narrowphase
@@ -325,4 +328,98 @@ func removeHandJointEdges(w *world, j *joint) {
 	w.jointIdPool.freeId(j.jointId)
 	j.jointId = nullIndex
 	j.setIndex = nullIndex
+}
+
+// checkIslandStorageIsUnique fails when two island slots, live or free, share
+// a backing array.
+func checkIslandStorageIsUnique(t *testing.T, w *world) {
+	t.Helper()
+	owners := map[unsafe.Pointer]int{}
+	for i := range w.islands {
+		isl := &w.islands[i]
+		for _, p := range []struct {
+			data     unsafe.Pointer
+			capacity int
+		}{
+			{unsafe.Pointer(unsafe.SliceData(isl.bodies)), cap(isl.bodies)},
+			{unsafe.Pointer(unsafe.SliceData(isl.contacts)), cap(isl.contacts)},
+			{unsafe.Pointer(unsafe.SliceData(isl.joints)), cap(isl.joints)},
+		} {
+			if p.capacity == 0 {
+				continue
+			}
+			if owner, ok := owners[p.data]; ok {
+				t.Fatalf("island slots %d and %d share storage", owner, i)
+			}
+			owners[p.data] = i
+		}
+	}
+}
+
+// TestDisableEnableReusesIslandStorage pins the recycled island slot: once
+// the world is warm, parking a body held by a joint allocates nothing.
+func TestDisableEnableReusesIslandStorage(t *testing.T) {
+	worldId := createTestWorld(t)
+	w := getWorldFromId(worldId)
+	idA := addDynamicCircle(t, worldId, v2(0, 0))
+	idB := addDynamicCircle(t, worldId, v2(4, 0))
+	jointDef := DefaultMotorJointDef()
+	jointDef.Base.BodyIdA, jointDef.Base.BodyIdB = idA, idB
+	CreateMotorJoint(worldId, &jointDef)
+
+	cycle := func() {
+		idB.Disable()
+		idB.Enable()
+	}
+	for range 8 {
+		cycle()
+	}
+	if allocs := testing.AllocsPerRun(100, cycle); allocs != 0 {
+		t.Errorf("Disable and Enable allocate %v times per cycle, want 0", allocs)
+	}
+	checkIslandStorageIsUnique(t, w)
+	validateWorld(w)
+	validateSolverSets(w)
+}
+
+// TestSplitReusesIslandStorage pins the split: merging and splitting the same
+// island again allocates nothing, and no two slots end up sharing storage.
+func TestSplitReusesIslandStorage(t *testing.T) {
+	worldId := createTestWorld(t)
+	w := getWorldFromId(worldId)
+	idA := addDynamicCircle(t, worldId, v2(0, 0))
+	idB := addDynamicCircle(t, worldId, v2(1, 0))
+	idC := addDynamicCircle(t, worldId, v2(2, 0))
+	idD := addDynamicCircle(t, worldId, v2(3, 0))
+	idAB := linkTouching(t, w, idA, idB).contactId
+	idBC := linkTouching(t, w, idB, idC).contactId
+	idCD := linkTouching(t, w, idC, idD).contactId
+
+	cycle := func() {
+		c := &w.contacts[idBC]
+		baseId := c.islandId
+		unlinkContact(w, c)
+		splitIsland(w, baseId)
+		linkContact(w, c)
+	}
+	for range 8 {
+		cycle()
+	}
+	if allocs := testing.AllocsPerRun(100, cycle); allocs != 0 {
+		t.Errorf("a split and a merge allocate %v times per cycle, want 0", allocs)
+	}
+
+	islandId := getBodyFullId(w, idA).islandId
+	isl := &w.islands[islandId]
+	if len(isl.bodies) != 4 || len(isl.contacts) != 3 {
+		t.Errorf("the island lists %d bodies and %d contacts, want 4 and 3", len(isl.bodies), len(isl.contacts))
+	}
+	for _, id := range []int{idAB, idBC, idCD} {
+		if got := w.contacts[id].islandId; got != islandId {
+			t.Errorf("contact %d sits in island %d, want %d", id, got, islandId)
+		}
+	}
+	checkIslandStorageIsUnique(t, w)
+	validateIsland(w, islandId)
+	validateSolverSets(w)
 }
