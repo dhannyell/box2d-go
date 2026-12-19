@@ -5,8 +5,8 @@
 package app
 
 import (
-	"github.com/dhannyell/dbox2d/samples"
-	"github.com/dhannyell/dbox2d/samples/internal/microui"
+	"github.com/dhannyell/box2d-go/samples"
+	"github.com/dhannyell/box2d-go/samples/internal/microui"
 )
 
 type gui struct {

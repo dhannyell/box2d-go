@@ -1,6 +1,6 @@
 package shared
 
-import . "github.com/dhannyell/dbox2d"
+import . "github.com/dhannyell/box2d-go"
 
 // The decimal literals of CreateHuman, parsed once. QMustParse scans a
 // string, and the rain benchmark creates a human inside its timed hook;

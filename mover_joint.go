@@ -16,7 +16,7 @@ func getMoverJointForce(w *world, base *jointSim) Vec2 {
 // inverse inertias.
 func prepareMoverJoint(base *jointSim, context *stepContext) {
 	if base.jointType != MoverJoint {
-		panic("dbox2d: the joint is not a mover joint")
+		panic("box2d: the joint is not a mover joint")
 	}
 	_, _, indexA, indexB := prepareJointBodies(base, context)
 	zero := QZero()
@@ -43,7 +43,7 @@ func prepareMoverJoint(base *jointSim, context *stepContext) {
 // src/mover_joint.c.
 func warmStartMoverJoint(base *jointSim, context *stepContext) {
 	if base.jointType != MoverJoint {
-		panic("dbox2d: the joint is not a mover joint")
+		panic("box2d: the joint is not a mover joint")
 	}
 
 	mA := base.invMassA
@@ -66,7 +66,7 @@ func warmStartMoverJoint(base *jointSim, context *stepContext) {
 // solveMoverJoint corresponds to b2SolveMoverJoint in src/mover_joint.c.
 func solveMoverJoint(base *jointSim, context *stepContext) {
 	if base.jointType != MoverJoint {
-		panic("dbox2d: the joint is not a mover joint")
+		panic("box2d: the joint is not a mover joint")
 	}
 
 	mA := base.invMassA

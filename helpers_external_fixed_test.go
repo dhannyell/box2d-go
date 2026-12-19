@@ -1,9 +1,9 @@
-//go:build dbox2d_fixed
+//go:build box2d_fixed
 
 package b2_test
 
 import (
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 	"github.com/dhannyell/fixed"
 )
 

@@ -3,7 +3,7 @@ package b2_test
 import (
 	"testing"
 
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 )
 
 // pt returns the point with the given decimal coordinates.

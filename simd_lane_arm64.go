@@ -1,4 +1,4 @@
-//go:build dbox2d_simd && !dbox2d_fixed && goexperiment.simd && go1.27 && arm64
+//go:build box2d_simd && !box2d_fixed && goexperiment.simd && go1.27 && arm64
 
 package b2
 

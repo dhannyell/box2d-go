@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/dhannyell/dbox2d"
-	"github.com/dhannyell/dbox2d/internal/shared"
+	"github.com/dhannyell/box2d-go"
+	"github.com/dhannyell/box2d-go/internal/shared"
 )
 
 func init() {

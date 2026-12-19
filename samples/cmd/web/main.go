@@ -4,7 +4,7 @@
 // over WebGPU.
 package main
 
-import "github.com/dhannyell/dbox2d/samples/internal/host/wasm"
+import "github.com/dhannyell/box2d-go/samples/internal/host/wasm"
 
 func main() {
 	wasm.Run()

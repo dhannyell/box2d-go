@@ -1,21 +1,21 @@
 # Box2D V3 Physics Engine for Go
 
-[![CI](https://github.com/dhannyell/dbox2d/actions/workflows/test.yml/badge.svg)](https://github.com/dhannyell/dbox2d/actions/workflows/test.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/dhannyell/dbox2d.svg)](https://pkg.go.dev/github.com/dhannyell/dbox2d)
-[![Latest tag](https://img.shields.io/github/v/tag/dhannyell/dbox2d?sort=semver)](https://github.com/dhannyell/dbox2d/tags)
-[![License](https://img.shields.io/github/license/dhannyell/dbox2d)](LICENSE)
-[![Go version](https://img.shields.io/github/go-mod/go-version/dhannyell/dbox2d)](go.mod)
+[![CI](https://github.com/dhannyell/box2d-go/actions/workflows/test.yml/badge.svg)](https://github.com/dhannyell/box2d-go/actions/workflows/test.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/dhannyell/box2d-go.svg)](https://pkg.go.dev/github.com/dhannyell/box2d-go)
+[![Latest tag](https://img.shields.io/github/v/tag/dhannyell/box2d-go?sort=semver)](https://github.com/dhannyell/box2d-go/tags)
+[![License](https://img.shields.io/github/license/dhannyell/box2d-go)](LICENSE)
+[![Go version](https://img.shields.io/github/go-mod/go-version/dhannyell/box2d-go)](go.mod)
 
-**dbox2d** is an idiomatic, pure Go port of the **[Box2D](https://box2d.org) v3.2.0** physics engine.
+**box2d-go** is an idiomatic, pure Go port of the **[Box2D](https://box2d.org) v3.2.0** physics engine.
 
 It offers two scalar modes from the same solver: `float32` is the default, and
-`-tags dbox2d_fixed` selects Q32.32 fixed-point arithmetic. Both modes are
+`-tags box2d_fixed` selects Q32.32 fixed-point arithmetic. Both modes are
 deterministic; the difference in their reproducibility contracts is described
 in [Scalar modes and determinism](#scalar-modes-and-determinism).
 
-**[![Try the browser samples](samples/gopher.gif)](https://dhannyell.github.io/dbox2d/)**
+**[![Try the browser samples](samples/gopher.gif)](https://dhannyell.github.io/box2d-go/)**
 
-[Open the live demo](https://dhannyell.github.io/dbox2d/) · [fixed mode](https://dhannyell.github.io/dbox2d/?mode=fixed)
+[Open the live demo](https://dhannyell.github.io/box2d-go/) · [fixed mode](https://dhannyell.github.io/box2d-go/?mode=fixed)
 
 The browser demo requires WebGPU and run on a single thread due to limitations in Go's WebAssembly implementation. To use multithreading, try the native version. see [the samples](samples/README.md).
 
@@ -33,7 +33,7 @@ The browser demo requires WebGPU and run on a single thread due to limitations i
 Requires Go 1.26.8 or newer.
 
 ```sh
-go get github.com/dhannyell/dbox2d
+go get github.com/dhannyell/box2d-go
 ```
 
 The package is named `b2`, so the import needs no alias and a call reads
@@ -46,7 +46,7 @@ Constructors, defaults, and geometry helpers remain package functions.
 ```go
 package main
 
-import "github.com/dhannyell/dbox2d"
+import "github.com/dhannyell/box2d-go"
 
 func main() {
 	def := b2.DefaultWorldDef()
@@ -73,14 +73,14 @@ driver. The browser host needs WebGPU.
 
 ```sh
 cd samples
-GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go run -tags dbox2d_simd ./cmd/native
+GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go run -tags box2d_simd ./cmd/native
 ```
 
 To build the browser host:
 
 ```sh
 cd samples
-GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd CGO_ENABLED=0 GOOS=js GOARCH=wasm go build -tags dbox2d_simd -o web/app.wasm ./cmd/web
+GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd CGO_ENABLED=0 GOOS=js GOARCH=wasm go build -tags box2d_simd -o web/app.wasm ./cmd/web
 go run ./cmd/serve
 ```
 
@@ -109,14 +109,14 @@ follow different trajectories. `ScalarMode` reports the active mode.
 | Build | Arithmetic | Best for |
 | --- | --- | --- |
 | default | `float32` | General use, multiplayer, rollback, and authoritative simulation with a controlled build matrix |
-| `-tags dbox2d_fixed` | Signed Q32.32 fixed point | A stronger cross-platform reproducibility contract |
+| `-tags box2d_fixed` | Signed Q32.32 fixed point | A stronger cross-platform reproducibility contract |
 
-`-tags dbox2d_double` is the large-world mode of Box2D v3.2.0
+`-tags box2d_double` is the large-world mode of Box2D v3.2.0
 (`BOX2D_DOUBLE_PRECISION`). Body positions and world transforms are `float64`
 (`Pos`, `WorldTransform`) while the solver stays `float32`, so a world far from
 the origin keeps its precision. It builds on the float mode, matches the
 upstream double traces bit for bit, and cannot be combined with
-`dbox2d_fixed`. `IsDoublePrecision` reports it. Its checksum is not comparable
+`box2d_fixed`. `IsDoublePrecision` reports it. Its checksum is not comparable
 to the default one.
 
 Float is deterministic for a specific supported build and target. A silently
@@ -170,11 +170,11 @@ radians in float mode, as Box2D does, and in turns in fixed mode (D-004).
 Build and test fixed mode with:
 
 ```sh
-go build -tags dbox2d_fixed ./...
-go test -tags dbox2d_fixed ./...
+go build -tags box2d_fixed ./...
+go test -tags box2d_fixed ./...
 cd samples
-go test -tags dbox2d_fixed ./...
-go run -tags dbox2d_fixed ./cmd/native
+go test -tags box2d_fixed ./...
+go run -tags box2d_fixed ./cmd/native
 ```
 
 The published sample page serves the float build by default. Add
@@ -190,12 +190,12 @@ budgets. See DIVERGENCES.md D-018.
 Box2D v3.2 sorts the new broadphase pairs by shape pair key, and the port
 follows that order, so the world does not depend on the tree topology and no
 build tag is needed. Up to v1.0.0 the reference followed the walk of the tree
-and the `dbox2d_upstream_pairs` tag reproduced it (DIVERGENCES.md D-013).
+and the `box2d_upstream_pairs` tag reproduced it (DIVERGENCES.md D-013).
 The frozen scene traces are being regenerated against v3.2.
 
 ### SIMD
 
-Use `dbox2d_simd` to enable the SIMD contact solver. It is optional and
+Use `box2d_simd` to enable the SIMD contact solver. It is optional and
 produces the same result bits as the scalar solver.
 
 | Target | Native path |
@@ -207,8 +207,8 @@ produces the same result bits as the scalar solver.
 Native vector paths require Go 1.27.0 and `GOEXPERIMENT=simd`:
 
 ```sh
-GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go build -tags dbox2d_simd ./...
-GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go build -tags dbox2d_simd,dbox2d_fixed ./...
+GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go build -tags box2d_simd ./...
+GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go build -tags box2d_simd,box2d_fixed ./...
 ```
 
 The generic path is useful for compatibility and conformance; benchmark it
@@ -245,8 +245,8 @@ source, and the fixed-point mode forbids some float-oriented operations, so
 those operations change in both modes. Each intentional change is documented with
 its rationale and test coverage in [DIVERGENCES.md](DIVERGENCES.md).
 
-`dbox2d` is not affiliated with, endorsed by, or supported by the Box2D
-project. Please report `dbox2d` issues here rather than upstream.
+`box2d-go` is not affiliated with, endorsed by, or supported by the Box2D
+project. Please report `box2d-go` issues here rather than upstream.
 
 ## Performance
 
@@ -256,7 +256,7 @@ than scalar. Measure both scalar modes and the target that matters to you:
 
 ```sh
 go test -run "^$" -bench . -benchmem
-go test -tags dbox2d_fixed -run "^$" -bench . -benchmem
+go test -tags box2d_fixed -run "^$" -bench . -benchmem
 ```
 
 The repository's benchmark results are historical measurements, not a promise
@@ -333,7 +333,7 @@ Run one arm at a time and write a JSON file per worker count:
 ```sh
 mkdir -p testdata/bench
 ./build/cbench/cbench --want-lane=avx2 --repeats=3 --workers=8 --arm=c-avx2 --out=testdata/bench/c-avx2-w8.json
-GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go test -tags dbox2d_simd -run TestSceneBench -timeout 7200s . -bench.arm=go-avx2 -bench.want-lane=avx2 -bench.repeats=3 -bench.workers=8 -bench.out=testdata/bench/go-avx2-w8.json
+GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go test -tags box2d_simd -run TestSceneBench -timeout 7200s . -bench.arm=go-avx2 -bench.want-lane=avx2 -bench.repeats=3 -bench.workers=8 -bench.out=testdata/bench/go-avx2-w8.json
 ```
 
 `benchcmp` compares one worker count and `benchscale` a whole sweep. Both

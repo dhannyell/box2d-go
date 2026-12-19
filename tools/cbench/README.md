@@ -8,7 +8,7 @@ The two sides are:
 
 | side | harness | build |
 | --- | --- | --- |
-| Go | `TestSceneBench` in `bench_scene_test.go` | `dbox2d_simd`, `GOEXPERIMENT=simd`, Go 1.27.0 |
+| Go | `TestSceneBench` in `bench_scene_test.go` | `box2d_simd`, `GOEXPERIMENT=simd`, Go 1.27.0 |
 | C | `tools/cbench` | Box2D v3.2.0, which picks AVX2 at run time (v3.1.1 needs `BOX2D_AVX2=ON`) |
 
 Both select the width-8 AVX2 lane path, so the comparison holds the
@@ -64,7 +64,7 @@ done
 
 ```sh
 for w in 1 2 4 8; do
-  GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go test -tags dbox2d_simd \
+  GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go test -tags box2d_simd \
     -run TestSceneBench -timeout 7200s . \
     -bench.arm=go-avx2 -bench.want-lane=avx2 -bench.repeats=3 -bench.workers=$w \
     -bench.out=testdata/bench/go-avx2-w$w.json
@@ -77,8 +77,8 @@ invocation, and name `-pgo=off` for the control so the comparison is against
 a build from the same sitting:
 
 ```sh
-GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go test -tags dbox2d_simd -c -o bench-pgo.test -pgo=cpu.pprof .
-GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go test -tags dbox2d_simd -c -o bench-off.test -pgo=off .
+GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go test -tags box2d_simd -c -o bench-pgo.test -pgo=cpu.pprof .
+GOTOOLCHAIN=go1.27.0 GOEXPERIMENT=simd go test -tags box2d_simd -c -o bench-off.test -pgo=off .
 ```
 
 ```sh
@@ -251,7 +251,7 @@ joint, over every body, joint and contact in the world. `rain` creates 250
 joints per hook call against a world of 11001 bodies, so it paid the sweep
 quadratically.
 
-The port now gates those call sites behind the `dbox2d_validate` build tag,
+The port now gates those call sites behind the `box2d_validate` build tag,
 matching the reference. The hook fell by a factor of 290 and the solver
 figures did not move, because the step path never called it. The tables
 above are from after the fix.

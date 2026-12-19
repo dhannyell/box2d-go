@@ -1,4 +1,4 @@
-//go:build !dbox2d_fixed
+//go:build !box2d_fixed
 
 package b2_test
 
@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	. "github.com/dhannyell/dbox2d"
+	. "github.com/dhannyell/box2d-go"
 )
 
 // The golden files come from tools/recordgolden, built against Box2D v3.2.0

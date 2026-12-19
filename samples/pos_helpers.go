@@ -1,6 +1,6 @@
 package samples
 
-import b2 "github.com/dhannyell/dbox2d"
+import b2 "github.com/dhannyell/box2d-go"
 
 // setPosX replaces the x coordinate of a position. Positions are float64 in
 // large-world builds and scalars otherwise; this keeps the sample code the

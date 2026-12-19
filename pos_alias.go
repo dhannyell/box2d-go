@@ -1,4 +1,4 @@
-//go:build !dbox2d_double || dbox2d_fixed
+//go:build !box2d_double || box2d_fixed
 
 // With both tags this file still builds, so the only error is the one in
 // pos_fixed_double.go.
@@ -7,12 +7,12 @@ package b2
 
 // Pos is a world position. Box2D v3.2 keeps world positions in double
 // precision under its large world option and in float otherwise; without the
-// dbox2d_double tag a position is a Vec2 (decision M-06). It corresponds to
+// box2d_double tag a position is a Vec2 (decision M-06). It corresponds to
 // b2Pos in include/box2d/math_types.h.
 type Pos = Vec2
 
 // WorldTransform places a body in the world. Like Pos it is the plain
-// transform without the dbox2d_double tag. It corresponds to
+// transform without the box2d_double tag. It corresponds to
 // b2WorldTransform in include/box2d/math_types.h.
 type WorldTransform = Transform
 
@@ -20,7 +20,7 @@ type WorldTransform = Transform
 const hugeMeters = 100 * 1000
 
 // IsDoublePrecision reports whether the library was built with the
-// dbox2d_double tag. It corresponds to b2IsDoublePrecision.
+// box2d_double tag. It corresponds to b2IsDoublePrecision.
 func IsDoublePrecision() bool { return false }
 
 // PosZero returns the origin. It corresponds to b2Pos_zero.
@@ -103,7 +103,7 @@ func posBox(lower, upper Pos, radius, extra Q) AABB {
 func posBoxPoint(p Pos) AABB { return AABB{LowerBound: p, UpperBound: p} }
 
 // WorldCastOutput is the world-space result of a shape cast. Without the
-// dbox2d_double tag it is the plain cast output. It corresponds to
+// box2d_double tag it is the plain cast output. It corresponds to
 // b2WorldCastOutput in include/box2d/collision.h.
 type WorldCastOutput = CastOutput
 

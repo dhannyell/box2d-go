@@ -34,7 +34,7 @@ func getWeldJointTorque(w *world, base *jointSim) Q {
 // prepareWeldJoint corresponds to b2PrepareWeldJoint in src/weld_joint.c.
 func prepareWeldJoint(base *jointSim, context *stepContext) {
 	if base.jointType != WeldJoint {
-		panic("dbox2d: the joint is not a weld joint")
+		panic("box2d: the joint is not a weld joint")
 	}
 	bodySimA, bodySimB, indexA, indexB := prepareJointBodies(base, context)
 	joint := base.weld()
@@ -104,7 +104,7 @@ func warmStartWeldJoint(base *jointSim, context *stepContext) {
 // solveWeldJoint corresponds to b2SolveWeldJoint in src/weld_joint.c.
 func solveWeldJoint(base *jointSim, context *stepContext, useBias bool) {
 	if base.jointType != WeldJoint {
-		panic("dbox2d: the joint is not a weld joint")
+		panic("box2d: the joint is not a weld joint")
 	}
 
 	mA := base.invMassA

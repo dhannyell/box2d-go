@@ -4,7 +4,7 @@
 
 package draw
 
-import "github.com/dhannyell/dbox2d"
+import "github.com/dhannyell/box2d-go"
 
 // RGBA8 is one colour as the GPU reads it: four unorm bytes.
 type RGBA8 struct{ R, G, B, A uint8 }

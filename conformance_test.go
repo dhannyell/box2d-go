@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	. "github.com/dhannyell/dbox2d"
+	. "github.com/dhannyell/box2d-go"
 )
 
 type conformanceToleranceConfig struct {
@@ -148,7 +148,7 @@ func readConformanceTraceLines(t *testing.T, path, kind string) []string {
 		t.Fatalf("conformance trace %s is empty", path)
 	}
 	header := strings.Fields(scanner.Text())
-	if len(header) < 6 || header[0] != "#" || header[1] != "dbox2d" || header[2] != "conformance" || header[3] != "trace" || (header[4] != "v1" && header[4] != "v2") {
+	if len(header) < 6 || header[0] != "#" || header[1] != "box2d-go" || header[2] != "conformance" || header[3] != "trace" || (header[4] != "v1" && header[4] != "v2") {
 		t.Fatalf("conformance trace %s has invalid version header; want token v1 or v2", path)
 	}
 	gotKind := ""

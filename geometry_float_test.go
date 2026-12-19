@@ -1,4 +1,4 @@
-//go:build !dbox2d_fixed
+//go:build !box2d_fixed
 
 package b2_test
 
@@ -6,7 +6,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 )
 
 // TestIsValidRayRejectsANaNOrigin keeps the float-only invalid scalar case.

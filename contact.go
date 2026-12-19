@@ -92,11 +92,11 @@ func contactIdOf(w *world, c *contact) ContactId {
 func getContactFullId(w *world, contactId ContactId) *contact {
 	id := int(contactId.index1) - 1
 	if id < 0 || len(w.contacts) <= id {
-		panic("dbox2d: the contact id is out of range")
+		panic("box2d: the contact id is out of range")
 	}
 	c := &w.contacts[id]
 	if c.contactId != id || c.generation != contactId.generation {
-		panic("dbox2d: the contact id is stale")
+		panic("box2d: the contact id is stale")
 	}
 	return c
 }
@@ -127,7 +127,7 @@ func (contactId ContactId) IsValid() bool {
 	}
 
 	if c.contactId != id {
-		panic("dbox2d: a live contact has the wrong id")
+		panic("box2d: a live contact has the wrong id")
 	}
 
 	return contactId.generation == c.generation
@@ -306,10 +306,10 @@ func createContact(w *world, shapeA, shapeB *shape) {
 	bodyB := &w.bodies[shapeB.bodyId]
 
 	if bodyA.setIndex == disabledSet || bodyB.setIndex == disabledSet {
-		panic("dbox2d: a disabled body cannot receive a contact")
+		panic("box2d: a disabled body cannot receive a contact")
 	}
 	if bodyA.setIndex == staticSet && bodyB.setIndex == staticSet {
-		panic("dbox2d: two static bodies cannot touch")
+		panic("box2d: two static bodies cannot touch")
 	}
 
 	setIndex := awakeSet
@@ -348,7 +348,7 @@ func createContact(w *world, shapeA, shapeB *shape) {
 	}
 
 	if shapeA.sensorIndex != nullIndex || shapeB.sensorIndex != nullIndex {
-		panic("dbox2d: a sensor shape cannot receive a contact")
+		panic("box2d: a sensor shape cannot receive a contact")
 	}
 
 	if shapeA.enableContactEvents || shapeB.enableContactEvents {
@@ -478,13 +478,13 @@ func destroyContact(w *world, c *contact, wakeBodies bool) {
 	if c.colorIndex != nullIndex {
 		// contact is an active constraint
 		if c.setIndex != awakeSet {
-			panic("dbox2d: a graph contact lives in the awake set")
+			panic("box2d: a graph contact lives in the awake set")
 		}
 		removeContactFromGraph(w, edgeA.bodyId, edgeB.bodyId, c.colorIndex, c.localIndex)
 	} else {
 		// contact is non-touching or is sleeping
 		if c.setIndex == awakeSet && touching {
-			panic("dbox2d: a touching awake contact is outside the graph")
+			panic("box2d: a touching awake contact is outside the graph")
 		}
 		set := &w.solverSets[c.setIndex]
 		var movedIndex int
@@ -515,7 +515,7 @@ func getContactSim(w *world, c *contact) *contactSim {
 	if c.setIndex == awakeSet && c.colorIndex != nullIndex {
 		// contact lives in constraint graph
 		if c.colorIndex < 0 || c.colorIndex >= graphColorCount {
-			panic("dbox2d: the color index is out of range")
+			panic("box2d: the color index is out of range")
 		}
 		color := &w.constraintGraph.colors[c.colorIndex]
 		return &color.contactSims[c.localIndex]

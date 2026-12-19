@@ -5,8 +5,8 @@ package app
 import (
 	"slices"
 
-	"github.com/dhannyell/dbox2d/samples"
-	"github.com/dhannyell/dbox2d/samples/internal/draw"
+	"github.com/dhannyell/box2d-go/samples"
+	"github.com/dhannyell/box2d-go/samples/internal/draw"
 )
 
 type telemetry struct {

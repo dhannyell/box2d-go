@@ -1,11 +1,11 @@
-//go:build !dbox2d_fixed
+//go:build !box2d_fixed
 
 package b2_test
 
 import (
 	"math"
 
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 )
 
 func qBits(q b2.Q) uint64 {

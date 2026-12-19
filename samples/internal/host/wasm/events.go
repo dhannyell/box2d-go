@@ -7,9 +7,9 @@ import (
 
 	"github.com/dhannyell/webgpu/wgpu"
 
-	"github.com/dhannyell/dbox2d/samples"
-	"github.com/dhannyell/dbox2d/samples/internal/app"
-	"github.com/dhannyell/dbox2d/samples/internal/host/wgpuhost"
+	"github.com/dhannyell/box2d-go/samples"
+	"github.com/dhannyell/box2d-go/samples/internal/app"
+	"github.com/dhannyell/box2d-go/samples/internal/host/wgpuhost"
 )
 
 // canvasButton maps a PointerEvent.button to the sample's mouse button;

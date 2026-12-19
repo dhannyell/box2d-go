@@ -18,7 +18,7 @@ func makeCapsule(p1, p2 Vec2, radius Q) Polygon {
 	// The reference asserts the length against FLT_EPSILON. The exact zero
 	// is mode-aware. See D-003 and D-012.
 	if !scalarEpsilon.Less(d.Dot(d)) {
-		panic("dbox2d: degenerate capsule")
+		panic("box2d: degenerate capsule")
 	}
 	axis := d.Normalize()
 	normal := RightPerp(axis)
@@ -249,7 +249,7 @@ func CollideCapsules(capsuleA *Capsule, capsuleB *Capsule, xf Transform) LocalMa
 	// The reference asserts both lengths against FLT_EPSILON squared. The
 	// guard reads the scalar mode. See D-003 and D-012.
 	if !scalarEpsilonSq.Less(dd1) || !scalarEpsilonSq.Less(dd2) {
-		panic("dbox2d: degenerate capsule")
+		panic("box2d: degenerate capsule")
 	}
 
 	r := p1.Sub(p2)
@@ -734,7 +734,7 @@ func collidePolygonsInto(manifold *LocalManifold, polygonA *Polygon, polygonB *P
 
 		// The reference asserts a positive squared distance. See D-003.
 		if result.DistanceSquared.Eq(zero) {
-			panic("dbox2d: coincident polygon edges")
+			panic("box2d: coincident polygon edges")
 		}
 		distance := result.DistanceSquared.Sqrt()
 		separation := distance.Sub(radius)
@@ -1144,7 +1144,7 @@ func CollideChainSegmentAndPolygon(segmentA *ChainSegment, polygonB *Polygon, xf
 		} else {
 			// vertex-edge collision
 			if cache.Count != 2 {
-				panic("dbox2d: the chain segment distance cache is not an edge")
+				panic("box2d: the chain segment distance cache is not an edge")
 			}
 
 			ia1 := int(cache.IndexA[0])
@@ -1155,7 +1155,7 @@ func CollideChainSegmentAndPolygon(segmentA *ChainSegment, polygonB *Polygon, xf
 			if ia1 == ia2 {
 				// 1 point on A, expect 2 points on B
 				if ib1 == ib2 {
-					panic("dbox2d: the chain segment distance cache repeats a polygon vertex")
+					panic("box2d: the chain segment distance cache repeats a polygon vertex")
 				}
 
 				// Find polygon normal most aligned with vector between closest points.
@@ -1206,7 +1206,7 @@ func CollideChainSegmentAndPolygon(segmentA *ChainSegment, polygonB *Polygon, xf
 					manifold = clipSegments(b1, b2, p1, p2, normalB, radiusB, zero, makeId(ib1, 1), makeId(ib2, 0))
 
 					if manifold.PointCount != 0 && manifold.PointCount != 2 {
-						panic("dbox2d: the segment clip produced one point")
+						panic("box2d: the segment clip produced one point")
 					}
 					if manifold.PointCount == 2 {
 						manifold.Normal = Neg(normalB)
@@ -1326,7 +1326,7 @@ func CollideChainSegmentAndPolygon(segmentA *ChainSegment, polygonB *Polygon, xf
 			manifold = clipSegments(a1, a2, p1, p2, normals[ia1], radiusB, zero, makeId(ia1, 1), makeId(ia2, 0))
 
 			if manifold.PointCount != 0 && manifold.PointCount != 2 {
-				panic("dbox2d: the segment clip produced one point")
+				panic("box2d: the segment clip produced one point")
 			}
 			if manifold.PointCount == 2 {
 				manifold.Normal = Neg(normals[ia1])
@@ -1344,7 +1344,7 @@ func CollideChainSegmentAndPolygon(segmentA *ChainSegment, polygonB *Polygon, xf
 	}
 
 	if incidentNormal == -1 && incidentIndex == -1 {
-		panic("dbox2d: the chain segment found no incident feature")
+		panic("box2d: the chain segment found no incident feature")
 	}
 
 	// Segment normal
@@ -1387,7 +1387,7 @@ func CollideChainSegmentAndPolygon(segmentA *ChainSegment, polygonB *Polygon, xf
 	manifold = clipSegments(p1, p2, b1, b2, normal1, zero, radiusB, makeId(0, ib2), makeId(1, ib1))
 
 	if manifold.PointCount != 0 && manifold.PointCount != 2 {
-		panic("dbox2d: the segment clip produced one point")
+		panic("box2d: the segment clip produced one point")
 	}
 	return manifold
 }

@@ -5,7 +5,7 @@
 package shared
 
 import (
-	. "github.com/dhannyell/dbox2d"
+	. "github.com/dhannyell/box2d-go"
 )
 
 // CreateFallingHinges is CreateFallingHinges. The scene is the cross platform

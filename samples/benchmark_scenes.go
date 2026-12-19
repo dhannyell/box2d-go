@@ -10,7 +10,7 @@ package samples
 import (
 	"math"
 
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 )
 
 // benchGroundSquares adds the three rows of static squares that frame the

@@ -1,4 +1,4 @@
-# dbox2d conformance trace v2 kind=scene name=many_pyramids ref=cd26c7e cc=gcc-13.2.0 flags=-O3,-DNDEBUG,-std=gnu17,-ffp-contract=off,-fno-fast-math
+# box2d-go conformance trace v2 kind=scene name=many_pyramids ref=cd26c7e cc=gcc-13.2.0 flags=-O3,-DNDEBUG,-std=gnu17,-ffp-contract=off,-fno-fast-math
 bodies 22001
 steps 200
 step 1 6c2a0dacff30946a

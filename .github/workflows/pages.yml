@@ -35,7 +35,7 @@ jobs:
           CGO_ENABLED: "0"
           GOOS: js
           GOARCH: wasm
-        run: go build -pgo=cmd/web/default.pgo -tags dbox2d_fixed -o web/app-fixed.wasm ./cmd/web
+        run: go build -pgo=cmd/web/default.pgo -tags box2d_fixed -o web/app-fixed.wasm ./cmd/web
       - name: Copy wasm_exec.js from the toolchain
         run: cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" samples/web/wasm_exec.js
       - uses: actions/configure-pages@v5

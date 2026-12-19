@@ -477,8 +477,8 @@ func TestDrawRejectsLockedWorldDuringStep(t *testing.T) {
 		w.Step(stepDt(), 4)
 	}
 	text, ok := message.(string)
-	if !ok || !strings.HasPrefix(text, "dbox2d: ") {
-		t.Fatalf("panic message = %v, want a \"dbox2d: \" panic", message)
+	if !ok || !strings.HasPrefix(text, "box2d: ") {
+		t.Fatalf("panic message = %v, want a \"box2d: \" panic", message)
 	}
 }
 

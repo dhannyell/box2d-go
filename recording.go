@@ -14,7 +14,7 @@ import (
 // the calls that changed it. The byte format is the upstream format, so an
 // upstream replay viewer opens a recording of the port and the reverse. The
 // scalar mode decides the width of a scalar on the wire: float and
-// dbox2d_double are the upstream formats; dbox2d_fixed is not, see D-022.
+// box2d_double are the upstream formats; box2d_fixed is not, see D-022.
 
 const (
 	// recMagic is 'B2RC' in little-endian.
@@ -443,7 +443,7 @@ func (b *recBuffer) arg(a any) {
 		b.q(v.MaxMotorTorque)
 		b.q(angleFromTurns(v.MotorSpeed))
 	default:
-		panic(fmt.Sprintf("dbox2d: the recording has no encoding for %T", a))
+		panic(fmt.Sprintf("box2d: the recording has no encoding for %T", a))
 	}
 }
 
@@ -683,7 +683,7 @@ func fnvMixInt(hash uint64, v int) uint64 { return fnvMixWord(hash, uint64(uint3
 
 func typeOf[T any]() reflect.Type { return reflect.TypeOf((*T)(nil)).Elem() }
 
-// posBits returns the raw words of a position: doubles under dbox2d_double,
+// posBits returns the raw words of a position: doubles under box2d_double,
 // otherwise the scalar bits.
 func posBits(p Pos) (uint64, uint64) {
 	if IsDoublePrecision() {

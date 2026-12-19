@@ -3,7 +3,7 @@ package b2_test
 import (
 	"fmt"
 
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 )
 
 // exampleWorld builds a world with a static ground body and one dynamic

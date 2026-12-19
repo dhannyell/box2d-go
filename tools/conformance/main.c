@@ -127,7 +127,7 @@ static FILE* openTrace( const char* outputDirectory, const char* kind, const cha
 
 static void writeHeader( FILE* file, const char* kind, const char* name )
 {
-	fprintf( file, "# dbox2d conformance trace " TRACE_VERSION " kind=%s name=%s ref=" CONFORMANCE_REF " cc=%s flags=%s\n", kind,
+	fprintf( file, "# box2d-go conformance trace " TRACE_VERSION " kind=%s name=%s ref=" CONFORMANCE_REF " cc=%s flags=%s\n", kind,
 			 name, COMPILER_ID, TRACE_FLAGS );
 }
 

@@ -150,7 +150,7 @@ func findSupport(proxy *ShapeProxy, direction Vec2) int {
 // corresponds to b2MakeSimplexFromCache in src/distance.c.
 func makeSimplexFromCache(cache *SimplexCache, proxyA, proxyB *ShapeProxy) Simplex {
 	if cache.Count > 3 {
-		panic("dbox2d: the simplex cache holds more than three vertices")
+		panic("box2d: the simplex cache holds more than three vertices")
 	}
 
 	var s Simplex
@@ -219,7 +219,7 @@ func computeSimplexWitnessPoints(s *Simplex) (a, b Vec2) {
 		b = a
 
 	default:
-		panic("dbox2d: the simplex count is out of range")
+		panic("box2d: the simplex count is out of range")
 	}
 
 	return a, b
@@ -416,10 +416,10 @@ func ComputeShapeDistance(input *DistanceInput, cache *SimplexCache, simplexes [
 	zero := QZero()
 
 	if input.ProxyA.Count <= 0 || input.ProxyB.Count <= 0 {
-		panic("dbox2d: ComputeShapeDistance needs at least one point per proxy")
+		panic("box2d: ComputeShapeDistance needs at least one point per proxy")
 	}
 	if input.ProxyA.Radius.Less(zero) || input.ProxyB.Radius.Less(zero) {
-		panic("dbox2d: ComputeShapeDistance needs non-negative radii")
+		panic("box2d: ComputeShapeDistance needs non-negative radii")
 	}
 
 	var output DistanceOutput
@@ -478,7 +478,7 @@ func ComputeShapeDistance(input *DistanceInput, cache *SimplexCache, simplexes [
 			d = solveSimplex3(&simplex)
 
 		default:
-			panic("dbox2d: the simplex count is out of range")
+			panic("box2d: the simplex count is out of range")
 		}
 
 		// If we have 3 points, then the origin is in the corresponding triangle.
@@ -556,7 +556,7 @@ func ComputeShapeDistance(input *DistanceInput, cache *SimplexCache, simplexes [
 	// Prepare output in frame A
 	normal := nonUnitNormal.Normalize()
 	if !IsNormalized(normal) {
-		panic("dbox2d: the GJK normal did not normalize")
+		panic("box2d: the GJK normal did not normalize")
 	}
 
 	localPointA, localPointB := computeSimplexWitnessPoints(&simplex)
@@ -599,7 +599,7 @@ func CastShape(input *ShapeCastPairInput) CastOutput {
 	tolerance := linearSlop.Div(QFromInt(4))
 
 	if !tolerance.Less(target) {
-		panic("dbox2d: the shape cast target is inside the tolerance")
+		panic("box2d: the shape cast target is inside the tolerance")
 	}
 
 	// Prepare input for distance query
@@ -642,7 +642,7 @@ func CastShape(input *ShapeCastPairInput) CastOutput {
 			} else {
 				// Regular hit
 				if !zero.Less(distanceOutput.Distance) || !IsNormalized(distanceOutput.Normal) {
-					panic("dbox2d: the shape cast hit has no valid normal")
+					panic("box2d: the shape cast hit has no valid normal")
 				}
 				output.Fraction = fraction
 				output.Point = MulAdd(distanceOutput.PointA, input.ProxyA.Radius, distanceOutput.Normal)
@@ -653,10 +653,10 @@ func CastShape(input *ShapeCastPairInput) CastOutput {
 		}
 
 		if !zero.Less(distanceOutput.Distance) {
-			panic("dbox2d: the shape cast advanced into an overlap")
+			panic("box2d: the shape cast advanced into an overlap")
 		}
 		if !IsNormalized(distanceOutput.Normal) {
-			panic("dbox2d: the shape cast normal is not unit")
+			panic("box2d: the shape cast normal is not unit")
 		}
 
 		// Check if shapes are approaching each other
@@ -713,7 +713,7 @@ func makeSeparationFunction(cache *SimplexCache, proxyA *ShapeProxy, sweepA *Swe
 	f.proxyB = proxyB
 	count := int(cache.Count)
 	if count <= 0 || count >= 3 {
-		panic("dbox2d: the separation function needs one or two cached vertices")
+		panic("box2d: the separation function needs one or two cached vertices")
 	}
 
 	f.sweepA = *sweepA
@@ -833,7 +833,7 @@ func findMinSeparation(f *separationFunction, t Q) (separation Q, indexA, indexB
 		return separation, indexA, indexB
 
 	default:
-		panic("dbox2d: the separation type is out of range")
+		panic("box2d: the separation type is out of range")
 	}
 }
 
@@ -873,7 +873,7 @@ func evaluateSeparation(f *separationFunction, indexA, indexB int, t Q) Q {
 		return pointA.Sub(pointB).Dot(normal)
 
 	default:
-		panic("dbox2d: the separation type is out of range")
+		panic("box2d: the separation type is out of range")
 	}
 }
 
@@ -901,7 +901,7 @@ func ComputeTimeOfImpact(input *TOIInput) TOIOutput {
 	sweepA := input.SweepA
 	sweepB := input.SweepB
 	if !IsNormalizedRot(sweepA.Q1) || !IsNormalizedRot(sweepA.Q2) || !IsNormalizedRot(sweepB.Q1) || !IsNormalizedRot(sweepB.Q2) {
-		panic("dbox2d: TimeOfImpact needs unit rotations")
+		panic("box2d: TimeOfImpact needs unit rotations")
 	}
 
 	proxyA := &input.ProxyA
@@ -913,7 +913,7 @@ func ComputeTimeOfImpact(input *TOIInput) TOIOutput {
 	target := linearSlop.Max(totalRadius.Sub(linearSlop))
 	tolerance := linearSlop.Div(QFromInt(4))
 	if !tolerance.Less(target) {
-		panic("dbox2d: the time of impact target is inside the tolerance")
+		panic("box2d: the time of impact target is inside the tolerance")
 	}
 
 	t1 := zero

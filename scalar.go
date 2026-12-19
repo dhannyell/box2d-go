@@ -26,7 +26,7 @@ func F[T Scalar](v T) Q {
 	case float64:
 		return QFromFloat64(x)
 	}
-	panic("dbox2d: unreachable")
+	panic("box2d: unreachable")
 }
 
 // V2 returns the vector (x, y); both convert as F does.
@@ -52,5 +52,5 @@ func Degrees[T Scalar](v T) Q {
 	case float64:
 		return QFromFloat64(x / 360)
 	}
-	panic("dbox2d: unreachable")
+	panic("box2d: unreachable")
 }

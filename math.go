@@ -216,7 +216,7 @@ func integrateRotation(q1 Rot, deltaAngle Q) Rot {
 // a unit vector, because the result would be a rotation of the wrong scale.
 func ComputeRotationBetweenUnitVectors(v1, v2 Vec2) Rot {
 	if !IsNormalized(v1) || !IsNormalized(v2) {
-		panic("dbox2d: ComputeRotationBetweenUnitVectors needs two unit vectors")
+		panic("box2d: ComputeRotationBetweenUnitVectors needs two unit vectors")
 	}
 
 	rot := Rot{Cos: v1.Dot(v2), Sin: Cross(v1, v2)}
@@ -319,7 +319,7 @@ func InvertRot(a Rot) Rot {
 // components of a unit vector. It corresponds to b2MakeRotFromUnitVector.
 func MakeRotFromUnitVector(unitVector Vec2) Rot {
 	if !IsNormalized(unitVector) {
-		panic("dbox2d: MakeRotFromUnitVector needs a unit vector")
+		panic("box2d: MakeRotFromUnitVector needs a unit vector")
 	}
 	return Rot{Cos: unitVector.X, Sin: unitVector.Y}
 }

@@ -131,7 +131,7 @@ func sensorTask(startIndex, endIndex, workerIndex int, context *stepContext) {
 
 		sensorShape := &w.shapes[s.shapeId]
 		if sensorShape.sensorIndex != sensorIndex {
-			panic("dbox2d: a sensor shape has the wrong sensor index")
+			panic("box2d: a sensor shape has the wrong sensor index")
 		}
 
 		b := &w.bodies[sensorShape.bodyId]
@@ -268,7 +268,7 @@ func overlapSensors(context *stepContext) {
 func destroySensor(w *world, sensorShape *shape) {
 	sensorIndex := sensorShape.sensorIndex
 	if sensorIndex < 0 || len(w.sensors) <= sensorIndex {
-		panic("dbox2d: the sensor index is out of range")
+		panic("box2d: the sensor index is out of range")
 	}
 
 	s := &w.sensors[sensorIndex]

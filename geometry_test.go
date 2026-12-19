@@ -3,7 +3,7 @@ package b2_test
 import (
 	"testing"
 
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 )
 
 // ray returns a ray cast input with a maximum fraction of one.

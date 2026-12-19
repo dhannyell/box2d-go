@@ -48,7 +48,7 @@ func getWheelJointTorque(w *world, base *jointSim) Q {
 // src/wheel_joint.c.
 func prepareWheelJoint(base *jointSim, context *stepContext) {
 	if base.jointType != WheelJoint {
-		panic("dbox2d: the joint is not a wheel joint")
+		panic("box2d: the joint is not a wheel joint")
 	}
 	bodySimA, bodySimB, indexA, indexB := prepareJointBodies(base, context)
 	mA := base.invMassA
@@ -119,7 +119,7 @@ func prepareWheelJoint(base *jointSim, context *stepContext) {
 // src/wheel_joint.c.
 func warmStartWheelJoint(base *jointSim, context *stepContext) {
 	if base.jointType != WheelJoint {
-		panic("dbox2d: the joint is not a wheel joint")
+		panic("box2d: the joint is not a wheel joint")
 	}
 
 	mA := base.invMassA
@@ -165,7 +165,7 @@ func warmStartWheelJoint(base *jointSim, context *stepContext) {
 // solveWheelJoint corresponds to b2SolveWheelJoint in src/wheel_joint.c.
 func solveWheelJoint(base *jointSim, context *stepContext, useBias bool) {
 	if base.jointType != WheelJoint {
-		panic("dbox2d: the joint is not a wheel joint")
+		panic("box2d: the joint is not a wheel joint")
 	}
 
 	mA := base.invMassA

@@ -90,15 +90,15 @@ type stepContext struct {
 // It corresponds to b2World_Step in src/world.c.
 func (worldId WorldId) Step(timeStep Q, subStepCount int) {
 	if !IsValidQ(timeStep) {
-		panic("dbox2d: the time step is not valid")
+		panic("box2d: the time step is not valid")
 	}
 	if subStepCount <= 0 {
-		panic("dbox2d: the sub-step count is not positive")
+		panic("box2d: the sub-step count is not positive")
 	}
 
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opStep, worldId, timeStep, subStepCount)
@@ -193,7 +193,7 @@ func (worldId WorldId) Step(timeStep Q, subStepCount int) {
 	w.profile.Step = millisecondsSince(stepStart)
 
 	if getArenaAllocation(&w.arena) != 0 {
-		panic("dbox2d: the arena is not empty after the step")
+		panic("box2d: the arena is not empty after the step")
 	}
 
 	w.maxCapacity.arenaByteCount = max(w.maxCapacity.arenaByteCount, getMaxArenaAllocation(&w.arena))
@@ -430,7 +430,7 @@ func rebuildTreesLoop(start chan *world, done chan struct{}) {
 // set. It corresponds to b2AddNonTouchingContact in src/world.c.
 func addNonTouchingContact(w *world, c *contact, cs *contactSim) {
 	if c.setIndex != awakeSet {
-		panic("dbox2d: a non-touching contact must be awake")
+		panic("box2d: a non-touching contact must be awake")
 	}
 	set := &w.solverSets[awakeSet]
 	c.colorIndex = nullIndex
@@ -449,7 +449,7 @@ func removeNonTouchingContact(w *world, setIndex, localIndex int) {
 		movedContactSim := &set.contactSims[localIndex]
 		movedContact := &w.contacts[movedContactSim.contactId]
 		if movedContact.setIndex != setIndex || movedContact.localIndex != movedIndex || movedContact.colorIndex != nullIndex {
-			panic("dbox2d: the moved contact does not point back at its sim")
+			panic("box2d: the moved contact does not point back at its sim")
 		}
 		movedContact.localIndex = localIndex
 	}
@@ -521,7 +521,7 @@ func collide(context *stepContext) {
 
 			c := &w.contacts[contactId]
 			if c.setIndex != awakeSet {
-				panic("dbox2d: a changed contact is not awake")
+				panic("box2d: a changed contact is not awake")
 			}
 
 			colorIndex := c.colorIndex
@@ -531,7 +531,7 @@ func collide(context *stepContext) {
 			if colorIndex != nullIndex {
 				// contact lives in constraint graph
 				if colorIndex < 0 || colorIndex >= graphColorCount {
-					panic("dbox2d: the color index is out of range")
+					panic("box2d: the color index is out of range")
 				}
 				color := &graphColors[colorIndex]
 				cs = &color.contactSims[localIndex]
@@ -550,7 +550,7 @@ func collide(context *stepContext) {
 				destroyContact(w, c, false)
 			case simFlags&simStartedTouching != 0:
 				if c.islandId != nullIndex {
-					panic("dbox2d: a contact that starts to touch is in an island")
+					panic("box2d: a contact that starts to touch is in an island")
 				}
 
 				if flags&contactEnableContactEvents != 0 {
@@ -559,7 +559,7 @@ func collide(context *stepContext) {
 				}
 
 				if cs.manifold.PointCount <= 0 {
-					panic("dbox2d: a contact that starts to touch has no points")
+					panic("box2d: a contact that starts to touch has no points")
 				}
 
 				// Link first because this wakes colliding bodies and ensures the body sims
@@ -569,7 +569,7 @@ func collide(context *stepContext) {
 
 				// Make sure these didn't change
 				if c.colorIndex != nullIndex || c.localIndex != localIndex {
-					panic("dbox2d: the link moved the contact")
+					panic("box2d: the link moved the contact")
 				}
 
 				// Contact sim pointer may have become orphaned due to awake set growth,
@@ -590,7 +590,7 @@ func collide(context *stepContext) {
 				}
 
 				if cs.manifold.PointCount != 0 {
-					panic("dbox2d: a contact that stops touching keeps points")
+					panic("box2d: a contact that stops touching keeps points")
 				}
 
 				unlinkContact(w, c)

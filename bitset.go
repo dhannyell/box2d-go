@@ -36,7 +36,7 @@ func setBitCountAndClear(s *bitSet, bitCount int) {
 // src/bitset.c.
 func growBitSet(s *bitSet, blockCount int) {
 	if blockCount <= len(s.bits) {
-		panic("dbox2d: the bit set does not grow")
+		panic("box2d: the bit set does not grow")
 	}
 	if blockCount > cap(s.bits) {
 		newBits := make([]uint64, blockCount, blockCount+blockCount/2)
@@ -52,7 +52,7 @@ func growBitSet(s *bitSet, blockCount int) {
 // count. It corresponds to b2InPlaceUnion in src/bitset.c.
 func inPlaceUnion(setA *bitSet, setB *bitSet) {
 	if len(setA.bits) != len(setB.bits) {
-		panic("dbox2d: the bit sets differ in block count")
+		panic("box2d: the bit sets differ in block count")
 	}
 	for i := range setA.bits {
 		setA.bits[i] |= setB.bits[i]
@@ -69,7 +69,7 @@ func (b *bitSet) byteCount() int {
 func (s *bitSet) setBit(bitIndex int) {
 	blockIndex := bitIndex / 64
 	if blockIndex >= len(s.bits) {
-		panic("dbox2d: the bit is outside the bit set")
+		panic("box2d: the bit is outside the bit set")
 	}
 	s.bits[blockIndex] |= uint64(1) << (bitIndex % 64)
 }

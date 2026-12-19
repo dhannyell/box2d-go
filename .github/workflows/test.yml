@@ -12,8 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         goarch: [amd64, arm64, "386", wasm]
-        tags: ["", "dbox2d_fixed,fixed_satcounter", dbox2d_simd, "dbox2d_simd,dbox2d_fixed,fixed_satcounter"]
-        # This job pins no toolchain and sets no GOEXPERIMENT, so dbox2d_simd
+        tags: ["", "box2d_fixed,fixed_satcounter", box2d_simd, "box2d_simd,box2d_fixed,fixed_satcounter"]
+        # This job pins no toolchain and sets no GOEXPERIMENT, so box2d_simd
         # here selects the wide solver over the generic lanes, never the real
         # ones: those need goexperiment.simd and Go 1.27, which the wide job
         # supplies. Generic lanes are plain Go and identical on every target,
@@ -22,17 +22,17 @@ jobs:
         # their two remaining tag sets.
         exclude:
           - goarch: arm64
-            tags: dbox2d_simd
+            tags: box2d_simd
           - goarch: arm64
-            tags: "dbox2d_simd,dbox2d_fixed,fixed_satcounter"
+            tags: "box2d_simd,box2d_fixed,fixed_satcounter"
           - goarch: "386"
-            tags: dbox2d_simd
+            tags: box2d_simd
           - goarch: "386"
-            tags: "dbox2d_simd,dbox2d_fixed,fixed_satcounter"
+            tags: "box2d_simd,box2d_fixed,fixed_satcounter"
           - goarch: wasm
-            tags: dbox2d_simd
+            tags: box2d_simd
           - goarch: wasm
-            tags: "dbox2d_simd,dbox2d_fixed,fixed_satcounter"
+            tags: "box2d_simd,box2d_fixed,fixed_satcounter"
         include:
           - goarch: amd64
             goos: linux
@@ -68,7 +68,7 @@ jobs:
         if: matrix.goarch == 'amd64'
         run: go vet ./...
       - name: Guard the scalar layer
-        if: (matrix.goarch == 'amd64' || matrix.goarch == 'wasm') && matrix.tags == 'dbox2d_fixed,fixed_satcounter'
+        if: (matrix.goarch == 'amd64' || matrix.goarch == 'wasm') && matrix.tags == 'box2d_fixed,fixed_satcounter'
         shell: bash
         run: |
           leaks="$(grep -rlE 'fixed\.(Q32(Zero|One|Half|FromInt|FromRatio|MustParse|MaxValue|MinValue)|RotIdentity|RotFromTurns|Atan2Turns)\(' --include=*.go --exclude=scalar_fixed.go . || true)"
@@ -77,7 +77,7 @@ jobs:
             exit 1
           fi
           # MakeRot stays out of the count: its body costs 83, over the budget of 80, since before the layer.
-          inlined="$(go build -tags dbox2d_fixed -gcflags=-m=1 . 2>&1 | grep -cE 'can inline (QZero|QOne|QHalf|QFromInt|QFromRatio|QMustParse|QMaxValue|QMinValue|RotIdentity|atan2Turns)$')"
+          inlined="$(go build -tags box2d_fixed -gcflags=-m=1 . 2>&1 | grep -cE 'can inline (QZero|QOne|QHalf|QFromInt|QFromRatio|QMustParse|QMaxValue|QMinValue|RotIdentity|atan2Turns)$')"
           if [ "$inlined" != "10" ]; then
             echo "expected 10 inlinable constructors, got $inlined"
             exit 1
@@ -154,12 +154,12 @@ jobs:
       # everywhere, wasm included; its scene traces fit and it is the job that
       # sees the wasm heap bug.
       - name: Test
-        run: go test -timeout 600s ${{ (contains(matrix.tags, 'dbox2d_fixed') && (matrix.goarch == '386' || matrix.goarch == 'wasm' || contains(matrix.tags, 'dbox2d_simd'))) && '-short' || '' }} -tags "${{ matrix.tags }}" ./...
+        run: go test -timeout 600s ${{ (contains(matrix.tags, 'box2d_fixed') && (matrix.goarch == '386' || matrix.goarch == 'wasm' || contains(matrix.tags, 'box2d_simd'))) && '-short' || '' }} -tags "${{ matrix.tags }}" ./...
       # The gated validation is off in every other job, so it needs one job
       # that actually runs it.
       - name: Test with the solver-set validation on
         if: matrix.goarch == 'amd64' && matrix.tags == ''
-        run: go test -timeout 600s -tags dbox2d_validate ./...
+        run: go test -timeout 600s -tags box2d_validate ./...
 
   wide:
     name: wide (${{ matrix.path }}, ${{ matrix.mode }})
@@ -184,9 +184,9 @@ jobs:
             goos: js
             goarch: wasm
           - mode: float
-            tags: dbox2d_simd
+            tags: box2d_simd
           - mode: fixed
-            tags: dbox2d_simd,dbox2d_fixed,fixed_satcounter
+            tags: box2d_simd,box2d_fixed,fixed_satcounter
           # fixed has no simd128 lanes; its wasm build runs the generic lanes.
           - path: simd128
             mode: fixed
@@ -238,14 +238,14 @@ jobs:
           - mode: float
             tags: ""
           - mode: fixed
-            tags: dbox2d_fixed
+            tags: box2d_fixed
           # The SIMD family pins the toolchain of the wide job.
           - mode: float-simd
-            tags: dbox2d_simd
+            tags: box2d_simd
             go: "1.27.0"
             experiment: simd
           - mode: fixed-simd
-            tags: dbox2d_simd,dbox2d_fixed
+            tags: box2d_simd,box2d_fixed
             go: "1.27.0"
             experiment: simd
     runs-on: ubuntu-latest
@@ -301,4 +301,4 @@ jobs:
         name: Lint fixed mode
         with:
           version: latest
-          args: --build-tags dbox2d_fixed ./...
+          args: --build-tags box2d_fixed ./...

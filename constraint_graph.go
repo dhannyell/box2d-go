@@ -35,7 +35,7 @@ type graphColor struct {
 	// fills it on each step from the arena.
 	contactConstraints []contactConstraint
 	// contactConstraintsWide is the wide-family solver scratch of the color.
-	// The solver fills it on each step from the arena when dbox2d_simd is set.
+	// The solver fills it on each step from the arena when box2d_simd is set.
 	contactConstraintsWide []contactConstraintWide
 	// contactConstraints32 is the scalar-grid scratch of contacts32.
 	contactConstraints32 []contactConstraint32
@@ -75,7 +75,7 @@ func destroyGraph(graph *constraintGraph) {
 
 		// The bit set should never be used on the overflow color
 		if i == overflowIndex && color.bodySet.bits != nil {
-			panic("dbox2d: the overflow color has a body set")
+			panic("box2d: the overflow color has a body set")
 		}
 
 		*color = graphColor{}
@@ -87,10 +87,10 @@ func destroyGraph(graph *constraintGraph) {
 // corresponds to b2AddContactToGraph in src/constraint_graph.c.
 func addContactToGraph(w *world, cs *contactSim, c *contact) {
 	if cs.manifold.PointCount <= 0 {
-		panic("dbox2d: a contact without points cannot enter the graph")
+		panic("box2d: a contact without points cannot enter the graph")
 	}
 	if cs.simFlags&simTouchingFlag == 0 || c.flags&contactTouchingFlag == 0 {
-		panic("dbox2d: a non-touching contact cannot enter the graph")
+		panic("box2d: a non-touching contact cannot enter the graph")
 	}
 
 	graph := &w.constraintGraph
@@ -103,7 +103,7 @@ func addContactToGraph(w *world, cs *contactSim, c *contact) {
 	typeA := bodyA.bodyType
 	typeB := bodyB.bodyType
 	if typeA != DynamicBody && typeB != DynamicBody {
-		panic("dbox2d: a graph contact needs a dynamic body")
+		panic("box2d: a graph contact needs a dynamic body")
 	}
 
 	if !forceOverflow {
@@ -123,7 +123,7 @@ func addContactToGraph(w *world, cs *contactSim, c *contact) {
 		newContact.invIA = Q{}
 	} else {
 		if bodyA.setIndex != awakeSet {
-			panic("dbox2d: a graph contact needs an awake body")
+			panic("box2d: a graph contact needs an awake body")
 		}
 		awake := &w.solverSets[awakeSet]
 
@@ -141,7 +141,7 @@ func addContactToGraph(w *world, cs *contactSim, c *contact) {
 		newContact.invIB = Q{}
 	} else {
 		if bodyB.setIndex != awakeSet {
-			panic("dbox2d: a graph contact needs an awake body")
+			panic("box2d: a graph contact needs an awake body")
 		}
 		awake := &w.solverSets[awakeSet]
 
@@ -161,7 +161,7 @@ func removeContactFromGraph(w *world, bodyIdA, bodyIdB, colorIndex, localIndex i
 	graph := &w.constraintGraph
 
 	if colorIndex < 0 || colorIndex >= graphColorCount {
-		panic("dbox2d: the color index is out of range")
+		panic("box2d: the color index is out of range")
 	}
 	color := &graph.colors[colorIndex]
 
@@ -180,7 +180,7 @@ func removeContactFromGraph(w *world, bodyIdA, bodyIdB, colorIndex, localIndex i
 		// Fix moved contact
 		movedContact := &w.contacts[movedContactSim.contactId]
 		if movedContact.setIndex != awakeSet || movedContact.colorIndex != colorIndex || movedContact.localIndex != movedIndex {
-			panic("dbox2d: the moved contact does not point back at its sim")
+			panic("box2d: the moved contact does not point back at its sim")
 		}
 		movedContact.localIndex = localIndex
 	}
@@ -240,7 +240,7 @@ func assignConstraintColor(graph *constraintGraph, bodyIdA, bodyIdB int, typeA, 
 // b2AssignJointColor in src/constraint_graph.c.
 func assignJointColor(graph *constraintGraph, bodyIdA, bodyIdB int, typeA, typeB BodyType) int {
 	if typeA != DynamicBody && typeB != DynamicBody {
-		panic("dbox2d: a graph joint needs a dynamic body")
+		panic("box2d: a graph joint needs a dynamic body")
 	}
 
 	if forceOverflow {
@@ -283,7 +283,7 @@ func removeJointFromGraph(w *world, bodyIdA, bodyIdB, colorIndex, localIndex int
 	graph := &w.constraintGraph
 
 	if colorIndex < 0 || colorIndex >= graphColorCount {
-		panic("dbox2d: the color index is out of range")
+		panic("box2d: the color index is out of range")
 	}
 	color := &graph.colors[colorIndex]
 
@@ -301,7 +301,7 @@ func removeJointFromGraph(w *world, bodyIdA, bodyIdB, colorIndex, localIndex int
 		movedId := movedJointSim.jointId
 		movedJoint := &w.joints[movedId]
 		if movedJoint.setIndex != awakeSet || movedJoint.colorIndex != colorIndex || movedJoint.localIndex != movedIndex {
-			panic("dbox2d: the moved joint does not point back at its sim")
+			panic("box2d: the moved joint does not point back at its sim")
 		}
 		movedJoint.localIndex = localIndex
 	}

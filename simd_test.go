@@ -1,4 +1,4 @@
-//go:build dbox2d_simd
+//go:build box2d_simd
 
 package b2
 

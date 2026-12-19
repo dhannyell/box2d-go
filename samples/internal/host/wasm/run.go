@@ -7,10 +7,10 @@ import (
 
 	"github.com/dhannyell/webgpu/wgpu"
 
-	"github.com/dhannyell/dbox2d/samples/internal/app"
-	"github.com/dhannyell/dbox2d/samples/internal/draw"
-	"github.com/dhannyell/dbox2d/samples/internal/host/wgpuhost"
-	"github.com/dhannyell/dbox2d/samples/internal/render"
+	"github.com/dhannyell/box2d-go/samples/internal/app"
+	"github.com/dhannyell/box2d-go/samples/internal/draw"
+	"github.com/dhannyell/box2d-go/samples/internal/host/wgpuhost"
+	"github.com/dhannyell/box2d-go/samples/internal/render"
 )
 
 // Run configures the canvas's WebGPU surface, builds the app and the

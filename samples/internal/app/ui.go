@@ -8,10 +8,10 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/dhannyell/dbox2d/samples"
-	"github.com/dhannyell/dbox2d/samples/internal/draw"
-	"github.com/dhannyell/dbox2d/samples/internal/microui"
-	"github.com/dhannyell/dbox2d/samples/internal/render"
+	"github.com/dhannyell/box2d-go/samples"
+	"github.com/dhannyell/box2d-go/samples/internal/draw"
+	"github.com/dhannyell/box2d-go/samples/internal/microui"
+	"github.com/dhannyell/box2d-go/samples/internal/render"
 )
 
 // checkbox is one Settings bool the Controls header exposes, in the

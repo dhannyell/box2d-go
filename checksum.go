@@ -79,7 +79,7 @@ func checksumShapeGeometry(h uint64, s *shape) uint64 {
 		h = checksumVec2(h, s.chainSegment().Segment.Point2)
 		return checksumVec2(h, s.chainSegment().Ghost2)
 	default:
-		panic("dbox2d: unknown shape type")
+		panic("box2d: unknown shape type")
 	}
 }
 
@@ -364,7 +364,7 @@ func checksumJointData(h uint64, js *jointSim) uint64 {
 		h = checksumBool(h, wh.enableMotor)
 		return checksumBool(h, wh.enableLimit)
 	default:
-		panic("dbox2d: unknown joint type")
+		panic("box2d: unknown joint type")
 	}
 }
 

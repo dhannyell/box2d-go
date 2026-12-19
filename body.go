@@ -215,7 +215,7 @@ func setDynamicFlag(b *body) {
 // id.
 func getBodyFullId(w *world, bodyId BodyId) *body {
 	if !bodyId.IsValid() {
-		panic("dbox2d: invalid BodyId")
+		panic("box2d: invalid BodyId")
 	}
 
 	// the id index starts at one, so zero can represent null
@@ -272,37 +272,37 @@ func limitVelocity(state *bodyState, maxLinearSpeed Q) {
 func CreateBody(worldId WorldId, def *BodyDef) BodyId {
 	checkDef(def.internalValue)
 	if !IsValidPos(def.Position) {
-		panic("dbox2d: BodyDef.Position is not valid")
+		panic("box2d: BodyDef.Position is not valid")
 	}
 	if !IsValidRot(def.Rotation) {
-		panic("dbox2d: BodyDef.Rotation is not valid")
+		panic("box2d: BodyDef.Rotation is not valid")
 	}
 	if !IsValidVec2(def.LinearVelocity) {
-		panic("dbox2d: BodyDef.LinearVelocity is not valid")
+		panic("box2d: BodyDef.LinearVelocity is not valid")
 	}
 	if !IsValidQ(def.AngularVelocity) {
-		panic("dbox2d: BodyDef.AngularVelocity is not valid")
+		panic("box2d: BodyDef.AngularVelocity is not valid")
 	}
 	zero := QZero()
 	if !IsValidQ(def.LinearDamping) || def.LinearDamping.Less(zero) {
-		panic("dbox2d: BodyDef.LinearDamping is not valid")
+		panic("box2d: BodyDef.LinearDamping is not valid")
 	}
 	if !IsValidQ(def.AngularDamping) || def.AngularDamping.Less(zero) {
-		panic("dbox2d: BodyDef.AngularDamping is not valid")
+		panic("box2d: BodyDef.AngularDamping is not valid")
 	}
 	if !IsValidQ(def.SleepThreshold) || def.SleepThreshold.Less(zero) {
-		panic("dbox2d: BodyDef.SleepThreshold is not valid")
+		panic("box2d: BodyDef.SleepThreshold is not valid")
 	}
 	if !IsValidQ(def.SafetyFactor) || def.SafetyFactor.Less(zero) {
-		panic("dbox2d: BodyDef.SafetyFactor is not valid")
+		panic("box2d: BodyDef.SafetyFactor is not valid")
 	}
 	if !IsValidQ(def.GravityScale) {
-		panic("dbox2d: BodyDef.GravityScale is not valid")
+		panic("box2d: BodyDef.GravityScale is not valid")
 	}
 
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 
 	isAwake := (def.IsAwake || !def.EnableSleep) && def.IsEnabled
@@ -323,14 +323,14 @@ func CreateBody(worldId WorldId, def *BodyDef) BodyId {
 		if setId == len(w.solverSets) {
 			w.solverSets = append(w.solverSets, solverSet{setIndex: nullIndex})
 		} else if w.solverSets[setId].setIndex != nullIndex {
-			panic("dbox2d: the solver set slot is still in use")
+			panic("box2d: the solver set slot is still in use")
 		}
 
 		w.solverSets[setId].setIndex = setId
 	}
 
 	if setId < 0 || setId >= len(w.solverSets) {
-		panic("dbox2d: the solver set index is out of range")
+		panic("box2d: the solver set index is out of range")
 	}
 
 	bodyId := w.bodyIdPool.allocId()
@@ -378,7 +378,7 @@ func CreateBody(worldId WorldId, def *BodyDef) BodyId {
 	if bodyId == len(w.bodies) {
 		w.bodies = append(w.bodies, body{})
 	} else if w.bodies[bodyId].id != nullIndex {
-		panic("dbox2d: the body slot is still in use")
+		panic("box2d: the body slot is still in use")
 	}
 
 	b := &w.bodies[bodyId]
@@ -493,7 +493,7 @@ func DestroyBody(bodyId BodyId) {
 		movedSim := &set.bodySims[b.localIndex]
 		movedBody := &w.bodies[movedSim.bodyId]
 		if movedBody.localIndex != movedIndex {
-			panic("dbox2d: the moved body index does not match")
+			panic("box2d: the moved body index does not match")
 		}
 		movedBody.localIndex = b.localIndex
 	}
@@ -503,7 +503,7 @@ func DestroyBody(bodyId BodyId) {
 		var result int
 		set.bodyStates, result = removeSwapNoClear(set.bodyStates, b.localIndex)
 		if result != movedIndex {
-			panic("dbox2d: the sim and state arrays moved different indices")
+			panic("box2d: the sim and state arrays moved different indices")
 		}
 	} else if set.setIndex >= firstSleepingSet && len(set.bodySims) == 0 {
 		// Remove solver set if it is now an orphan.
@@ -601,7 +601,7 @@ func updateBodyMassData(w *world, b *body) {
 	}
 
 	if b.inertia.Less(zero) {
-		panic("dbox2d: the body inertia is negative")
+		panic("box2d: the body inertia is negative")
 	}
 
 	if zero.Less(b.inertia) && b.flags&bodyFixedRotation == 0 {
@@ -667,7 +667,7 @@ func (bodyId BodyId) GetType() BodyType {
 func (bodyId BodyId) SetType(bodyType BodyType) {
 	w := getWorld(bodyId.world0)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opBodySetType, bodyId, int(bodyType))
@@ -767,7 +767,7 @@ func (bodyId BodyId) SetType(bodyType BodyType) {
 
 		// All joints were transferred to the static set in an earlier stage
 		if j.setIndex != staticSet {
-			panic("dbox2d: a joint was not moved to the static set")
+			panic("box2d: a joint was not moved to the static set")
 		}
 
 		bodyA := &w.bodies[j.edges[0].bodyId]
@@ -836,14 +836,14 @@ func (bodyId BodyId) GetTransform() WorldTransform {
 // b2Body_SetTransform.
 func (bodyId BodyId) SetTransform(position Pos, rotation Rot) {
 	if !IsValidPos(position) {
-		panic("dbox2d: SetTransform position is not valid")
+		panic("box2d: SetTransform position is not valid")
 	}
 	if !IsValidRot(rotation) {
-		panic("dbox2d: SetTransform rotation is not valid")
+		panic("box2d: SetTransform rotation is not valid")
 	}
 	w := getWorld(bodyId.world0)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opBodySetTransform, bodyId, wirePos{position}, rotation)
@@ -879,7 +879,7 @@ func (bodyId BodyId) SetTransform(position Pos, rotation Rot) {
 // corresponds to b2Body_SetTargetTransform.
 func (bodyId BodyId) SetTargetTransform(target WorldTransform, timeStep Q, wake bool) {
 	if !IsValidWorldTransform(target) || !IsValidQ(timeStep) {
-		panic("dbox2d: SetTargetTransform needs a valid target and time step")
+		panic("box2d: SetTargetTransform needs a valid target and time step")
 	}
 	w := getWorld(bodyId.world0)
 	if w.recording != nil {
@@ -1260,13 +1260,13 @@ func (bodyId BodyId) SetMassData(massData MassData) {
 	}
 	zero := QZero()
 	if !IsValidQ(massData.Mass) || massData.Mass.Less(zero) {
-		panic("dbox2d: mass data has an invalid mass")
+		panic("box2d: mass data has an invalid mass")
 	}
 	if !IsValidQ(massData.RotationalInertia) || massData.RotationalInertia.Less(zero) {
-		panic("dbox2d: mass data has an invalid rotational inertia")
+		panic("box2d: mass data has an invalid rotational inertia")
 	}
 	if !IsValidVec2(massData.Center) {
-		panic("dbox2d: mass data has an invalid center")
+		panic("box2d: mass data has an invalid center")
 	}
 
 	b := getBodyFullId(w, bodyId)
@@ -1457,7 +1457,7 @@ func (bodyId BodyId) IsSleepingEnabled() bool {
 // safer but can lead to hitching. It corresponds to b2Body_SetSafetyFactor.
 func (bodyId BodyId) SetSafetyFactor(safetyFactor Q) {
 	if !IsValidQ(safetyFactor) || safetyFactor.Less(QZero()) {
-		panic("dbox2d: SetSafetyFactor safetyFactor is not valid")
+		panic("box2d: SetSafetyFactor safetyFactor is not valid")
 	}
 	w := getWorld(bodyId.world0)
 	if w.recording != nil {
@@ -1532,7 +1532,7 @@ func (bodyId BodyId) IsEnabled() bool {
 func (bodyId BodyId) Disable() {
 	w := getWorld(bodyId.world0)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opBodyDisable, bodyId)
@@ -1562,7 +1562,7 @@ func (bodyId BodyId) Disable() {
 			continue
 		}
 		if j.setIndex != set.setIndex && set.setIndex != staticSet && j.setIndex != staticSet {
-			panic("dbox2d: a joint of the body is in an unexpected set")
+			panic("box2d: a joint of the body is in an unexpected set")
 		}
 
 		// Remove joint from island
@@ -1591,7 +1591,7 @@ func (bodyId BodyId) Disable() {
 func (bodyId BodyId) Enable() {
 	w := getWorld(bodyId.world0)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opBodyEnable, bodyId)
@@ -1627,10 +1627,10 @@ func (bodyId BodyId) Enable() {
 		edgeIndex := jointKey & 1
 		j := &w.joints[jointId]
 		if j.setIndex != disabledSet {
-			panic("dbox2d: a joint of a disabled body is not disabled")
+			panic("box2d: a joint of a disabled body is not disabled")
 		}
 		if j.islandId != nullIndex {
-			panic("dbox2d: a disabled joint belongs to an island")
+			panic("box2d: a disabled joint belongs to an island")
 		}
 
 		jointKey = j.edges[edgeIndex].nextKey
@@ -1942,10 +1942,10 @@ func destroyBodyContacts(w *world, b *body, wakeBodies bool) {
 // to b2CreateIslandForBody in src/body.c.
 func createIslandForBody(w *world, setIndex int, b *body) {
 	if b.islandId != nullIndex {
-		panic("dbox2d: the body is already in an island")
+		panic("box2d: the body is already in an island")
 	}
 	if setIndex == disabledSet {
-		panic("dbox2d: a disabled body has no island")
+		panic("box2d: a disabled body has no island")
 	}
 
 	isl := createIsland(w, setIndex)
@@ -1960,7 +1960,7 @@ func createIslandForBody(w *world, setIndex int, b *body) {
 func removeBodyFromIsland(w *world, b *body) {
 	if b.islandId == nullIndex {
 		if b.islandIndex != nullIndex {
-			panic("dbox2d: a body without an island has an island index")
+			panic("box2d: a body without an island has an island index")
 		}
 		return
 	}
@@ -1973,7 +1973,7 @@ func removeBodyFromIsland(w *world, b *body) {
 		movedBodyId := isl.bodies[last]
 		isl.bodies[localIndex] = movedBodyId
 		if w.bodies[movedBodyId].islandIndex != last {
-			panic("dbox2d: the moved body island index does not match")
+			panic("box2d: the moved body island index does not match")
 		}
 		w.bodies[movedBodyId].islandIndex = localIndex
 		isl.bodies = isl.bodies[:last]
@@ -1982,7 +1982,7 @@ func removeBodyFromIsland(w *world, b *body) {
 	if len(isl.bodies) == 0 {
 		// Destroy empty island
 		if len(isl.contacts) != 0 || len(isl.joints) != 0 {
-			panic("dbox2d: the emptied island still lists constraints")
+			panic("box2d: the emptied island still lists constraints")
 		}
 
 		// Free the island

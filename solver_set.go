@@ -64,7 +64,7 @@ func takeSpare[T any](spare *[]T, n int) []T {
 // It corresponds to b2WakeSolverSet in src/solver_set.c.
 func wakeSolverSet(w *world, setIndex int) {
 	if setIndex < firstSleepingSet {
-		panic("dbox2d: only a sleeping set wakes")
+		panic("box2d: only a sleeping set wakes")
 	}
 	set := &w.solverSets[setIndex]
 	awake := &w.solverSets[awakeSet]
@@ -78,7 +78,7 @@ func wakeSolverSet(w *world, setIndex int) {
 
 		b := &bodies[simSrc.bodyId]
 		if b.setIndex != setIndex {
-			panic("dbox2d: a body does not point at its sleeping set")
+			panic("box2d: a body does not point at its sleeping set")
 		}
 		b.setIndex = awakeSet
 		b.localIndex = len(awake.bodySims)
@@ -103,7 +103,7 @@ func wakeSolverSet(w *world, setIndex int) {
 
 			if c.setIndex != disabledSet {
 				if c.setIndex != awakeSet && c.setIndex != setIndex {
-					panic("dbox2d: a contact of a sleeping body is in a foreign set")
+					panic("box2d: a contact of a sleeping body is in a foreign set")
 				}
 				continue
 			}
@@ -112,7 +112,7 @@ func wakeSolverSet(w *world, setIndex int) {
 			cs := &disabled.contactSims[localIndex]
 
 			if c.flags&contactTouchingFlag != 0 || cs.manifold.PointCount != 0 {
-				panic("dbox2d: a touching contact is in the disabled set")
+				panic("box2d: a touching contact is in the disabled set")
 			}
 
 			c.setIndex = awakeSet
@@ -126,7 +126,7 @@ func wakeSolverSet(w *world, setIndex int) {
 				movedContactSim := &disabled.contactSims[localIndex]
 				movedContact := &w.contacts[movedContactSim.contactId]
 				if movedContact.localIndex != movedLocalIndex {
-					panic("dbox2d: the moved contact index does not match")
+					panic("box2d: the moved contact index does not match")
 				}
 				movedContact.localIndex = localIndex
 			}
@@ -140,10 +140,10 @@ func wakeSolverSet(w *world, setIndex int) {
 			cs := &set.contactSims[i]
 			c := &w.contacts[cs.contactId]
 			if c.flags&contactTouchingFlag == 0 || cs.simFlags&simTouchingFlag == 0 || cs.manifold.PointCount <= 0 {
-				panic("dbox2d: a sleeping set holds a non-touching contact")
+				panic("box2d: a sleeping set holds a non-touching contact")
 			}
 			if c.setIndex != setIndex {
-				panic("dbox2d: a contact does not point at its sleeping set")
+				panic("box2d: a contact does not point at its sleeping set")
 			}
 			addContactToGraph(w, cs, c)
 			c.setIndex = awakeSet
@@ -157,7 +157,7 @@ func wakeSolverSet(w *world, setIndex int) {
 			js := &set.jointSims[i]
 			j := &w.joints[js.jointId]
 			if j.setIndex != setIndex {
-				panic("dbox2d: a joint does not point at its sleeping set")
+				panic("box2d: a joint does not point at its sleeping set")
 			}
 			addJointToGraph(w, js, j)
 			j.setIndex = awakeSet
@@ -190,7 +190,7 @@ func wakeSolverSet(w *world, setIndex int) {
 func trySleepIsland(w *world, islandId int) {
 	isl := &w.islands[islandId]
 	if isl.setIndex != awakeSet {
-		panic("dbox2d: only an awake island sleeps")
+		panic("box2d: only an awake island sleeps")
 	}
 
 	// Cannot put an island to sleep while it has a pending split and more than one body.
@@ -216,7 +216,7 @@ func trySleepIsland(w *world, islandId int) {
 	// array may have been resized
 	awake := &w.solverSets[awakeSet]
 	if isl.localIndex < 0 || isl.localIndex >= len(awake.islandSims) {
-		panic("dbox2d: the island local index is out of range")
+		panic("box2d: the island local index is out of range")
 	}
 
 	sleepSet.setIndex = sleepSetId
@@ -231,7 +231,7 @@ func trySleepIsland(w *world, islandId int) {
 		for i, bodyId := range isl.bodies {
 			b := &w.bodies[bodyId]
 			if b.setIndex != awakeSet || b.islandId != islandId || b.islandIndex != i {
-				panic("dbox2d: a body of the island is not awake in it")
+				panic("box2d: a body of the island is not awake in it")
 			}
 
 			b.flags &^= bodyTransientFlags
@@ -241,7 +241,7 @@ func trySleepIsland(w *world, islandId int) {
 			if b.bodyMoveIndex != nullIndex {
 				moveEvent := &w.bodyMoveEvents[b.bodyMoveIndex]
 				if int(moveEvent.BodyId.index1)-1 != bodyId || moveEvent.BodyId.generation != b.generation {
-					panic("dbox2d: the move event does not belong to the body")
+					panic("box2d: the move event does not belong to the body")
 				}
 				moveEvent.FellAsleep = true
 				b.bodyMoveIndex = nullIndex
@@ -262,7 +262,7 @@ func trySleepIsland(w *world, islandId int) {
 				movedSim := &awake.bodySims[awakeBodyIndex]
 				movedBody := &w.bodies[movedSim.bodyId]
 				if movedBody.localIndex != movedIndex {
-					panic("dbox2d: the moved body index does not match")
+					panic("box2d: the moved body index does not match")
 				}
 				movedBody.localIndex = awakeBodyIndex
 			}
@@ -284,7 +284,7 @@ func trySleepIsland(w *world, islandId int) {
 				c := &w.contacts[contactId]
 
 				if c.setIndex != awakeSet && c.setIndex != disabledSet {
-					panic("dbox2d: a contact of an awake body is in a sleeping set")
+					panic("box2d: a contact of an awake body is in a sleeping set")
 				}
 				contactKey = c.edges[edgeIndex].nextKey
 
@@ -296,7 +296,7 @@ func trySleepIsland(w *world, islandId int) {
 				if c.colorIndex != nullIndex {
 					// contact is touching and will be moved separately
 					if c.flags&contactTouchingFlag == 0 {
-						panic("dbox2d: a graph contact is not touching")
+						panic("box2d: a graph contact is not touching")
 					}
 					continue
 				}
@@ -315,7 +315,7 @@ func trySleepIsland(w *world, islandId int) {
 				cs := &awake.contactSims[localIndex]
 
 				if cs.manifold.PointCount != 0 || c.flags&contactTouchingFlag != 0 {
-					panic("dbox2d: a touching contact is outside the graph")
+					panic("box2d: a touching contact is outside the graph")
 				}
 
 				// move the non-touching contact to the disabled set
@@ -330,7 +330,7 @@ func trySleepIsland(w *world, islandId int) {
 					movedContactSim := &awake.contactSims[localIndex]
 					movedContact := &w.contacts[movedContactSim.contactId]
 					if movedContact.localIndex != movedLocalIndex {
-						panic("dbox2d: the moved contact index does not match")
+						panic("box2d: the moved contact index does not match")
 					}
 					movedContact.localIndex = localIndex
 				}
@@ -344,11 +344,11 @@ func trySleepIsland(w *world, islandId int) {
 		for i := range isl.contacts {
 			c := &w.contacts[isl.contacts[i].contactId]
 			if c.setIndex != awakeSet || c.islandId != islandId {
-				panic("dbox2d: a contact of the island is not awake in it")
+				panic("box2d: a contact of the island is not awake in it")
 			}
 			colorIndex := c.colorIndex
 			if colorIndex < 0 || colorIndex >= graphColorCount {
-				panic("dbox2d: the color index is out of range")
+				panic("box2d: the color index is out of range")
 			}
 
 			color := &w.constraintGraph.colors[colorIndex]
@@ -373,7 +373,7 @@ func trySleepIsland(w *world, islandId int) {
 				movedContactSim := &color.contactSims[localIndex]
 				movedContact := &w.contacts[movedContactSim.contactId]
 				if movedContact.localIndex != movedLocalIndex {
-					panic("dbox2d: the moved contact index does not match")
+					panic("box2d: the moved contact index does not match")
 				}
 				movedContact.localIndex = localIndex
 			}
@@ -390,13 +390,13 @@ func trySleepIsland(w *world, islandId int) {
 		for i := range isl.joints {
 			j := &w.joints[isl.joints[i].jointId]
 			if j.setIndex != awakeSet || j.islandId != islandId {
-				panic("dbox2d: a joint of the island is not awake in it")
+				panic("box2d: a joint of the island is not awake in it")
 			}
 			colorIndex := j.colorIndex
 			localIndex := j.localIndex
 
 			if colorIndex < 0 || colorIndex >= graphColorCount {
-				panic("dbox2d: the color index is out of range")
+				panic("box2d: the color index is out of range")
 			}
 
 			color := &w.constraintGraph.colors[colorIndex]
@@ -420,7 +420,7 @@ func trySleepIsland(w *world, islandId int) {
 				movedId := movedJointSim.jointId
 				movedJoint := &w.joints[movedId]
 				if movedJoint.localIndex != movedIndex {
-					panic("dbox2d: the moved joint has the wrong local index")
+					panic("box2d: the moved joint has the wrong local index")
 				}
 				movedJoint.localIndex = localIndex
 			}
@@ -434,7 +434,7 @@ func trySleepIsland(w *world, islandId int) {
 	// move island struct
 	{
 		if isl.setIndex != awakeSet {
-			panic("dbox2d: the island left the awake set")
+			panic("box2d: the island left the awake set")
 		}
 
 		islandIndex := isl.localIndex
@@ -447,7 +447,7 @@ func trySleepIsland(w *world, islandId int) {
 			movedIslandSim := &awake.islandSims[islandIndex]
 			movedIsland := &w.islands[movedIslandSim.islandId]
 			if movedIsland.localIndex != movedIslandIndex {
-				panic("dbox2d: the moved island index does not match")
+				panic("box2d: the moved island index does not match")
 			}
 			movedIsland.localIndex = islandIndex
 		}
@@ -462,7 +462,7 @@ func trySleepIsland(w *world, islandId int) {
 // b2MergeSolverSets in src/solver_set.c.
 func mergeSolverSets(w *world, setId1, setId2 int) {
 	if setId1 < firstSleepingSet || setId2 < firstSleepingSet {
-		panic("dbox2d: only sleeping sets merge")
+		panic("box2d: only sleeping sets merge")
 	}
 	set1 := &w.solverSets[setId1]
 	set2 := &w.solverSets[setId2]
@@ -482,7 +482,7 @@ func mergeSolverSets(w *world, setId1, setId2 int) {
 
 			b := &bodies[simSrc.bodyId]
 			if b.setIndex != setId2 {
-				panic("dbox2d: a body does not point at its set")
+				panic("box2d: a body does not point at its set")
 			}
 			b.setIndex = setId1
 			b.localIndex = len(set1.bodySims)
@@ -499,7 +499,7 @@ func mergeSolverSets(w *world, setId1, setId2 int) {
 
 			c := &w.contacts[contactSrc.contactId]
 			if c.setIndex != setId2 {
-				panic("dbox2d: a contact does not point at its set")
+				panic("box2d: a contact does not point at its set")
 			}
 			c.setIndex = setId1
 			c.localIndex = len(set1.contactSims)
@@ -516,7 +516,7 @@ func mergeSolverSets(w *world, setId1, setId2 int) {
 
 			j := &w.joints[jointSrc.jointId]
 			if j.setIndex != setId2 {
-				panic("dbox2d: a joint does not point at its set")
+				panic("box2d: a joint does not point at its set")
 			}
 			j.setIndex = setId1
 			j.localIndex = len(set1.jointSims)
@@ -548,7 +548,7 @@ func mergeSolverSets(w *world, setId1, setId2 int) {
 // it starts from the identity state.
 func transferBody(w *world, targetSet, sourceSet *solverSet, b *body) {
 	if targetSet == sourceSet {
-		panic("dbox2d: transfer of a body inside one set")
+		panic("box2d: transfer of a body inside one set")
 	}
 
 	sourceIndex := b.localIndex
@@ -569,7 +569,7 @@ func transferBody(w *world, targetSet, sourceSet *solverSet, b *body) {
 		movedSim := &sourceSet.bodySims[sourceIndex]
 		movedBody := &w.bodies[movedSim.bodyId]
 		if movedBody.localIndex != movedIndex {
-			panic("dbox2d: the moved body index does not match")
+			panic("box2d: the moved body index does not match")
 		}
 		movedBody.localIndex = sourceIndex
 	}
@@ -591,7 +591,7 @@ func transferBody(w *world, targetSet, sourceSet *solverSet, b *body) {
 // src/solver_set.c.
 func transferJoint(w *world, targetSet, sourceSet *solverSet, j *joint) {
 	if targetSet == sourceSet {
-		panic("dbox2d: the sets are the same")
+		panic("box2d: the sets are the same")
 	}
 
 	localIndex := j.localIndex
@@ -601,14 +601,14 @@ func transferJoint(w *world, targetSet, sourceSet *solverSet, j *joint) {
 	var sourceSim *jointSim
 	if sourceSet.setIndex == awakeSet {
 		if colorIndex < 0 || colorIndex >= graphColorCount {
-			panic("dbox2d: the color index is out of range")
+			panic("box2d: the color index is out of range")
 		}
 		color := &w.constraintGraph.colors[colorIndex]
 
 		sourceSim = &color.jointSims[localIndex]
 	} else {
 		if colorIndex != nullIndex {
-			panic("dbox2d: a joint outside the awake set has a color")
+			panic("box2d: a joint outside the awake set has a color")
 		}
 		sourceSim = &sourceSet.jointSims[localIndex]
 	}

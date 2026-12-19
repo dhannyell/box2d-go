@@ -8,9 +8,9 @@ import (
 	"math"
 	"unsafe"
 
-	"github.com/dhannyell/dbox2d/samples"
-	"github.com/dhannyell/dbox2d/samples/internal/draw"
-	"github.com/dhannyell/dbox2d/samples/internal/gpu"
+	"github.com/dhannyell/box2d-go/samples"
+	"github.com/dhannyell/box2d-go/samples/internal/draw"
+	"github.com/dhannyell/box2d-go/samples/internal/gpu"
 )
 
 // UIKind names one microui draw command.

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/dhannyell/dbox2d/internal/q32gen"
+	"github.com/dhannyell/box2d-go/internal/q32gen"
 )
 
 func main() {

@@ -1,4 +1,4 @@
-//go:build dbox2d_fixed
+//go:build box2d_fixed
 
 package b2
 
@@ -147,7 +147,7 @@ func qBits(q Q) uint64 { return uint64(q.Raw()) }
 // GOAMD64=v3.
 func QFromFloat64(f float64) Q {
 	if f != f {
-		panic("dbox2d: QFromFloat64 of NaN")
+		panic("box2d: QFromFloat64 of NaN")
 	}
 	raw := math.Round(f * (1 << 32))
 	if raw >= 1<<63 {

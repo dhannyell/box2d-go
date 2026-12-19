@@ -99,7 +99,7 @@ func destroyBroadPhase(bp *broadPhase) {
 // b2BroadPhase_CreateProxy in src/broad_phase.c.
 func (bp *broadPhase) createProxy(proxyType BodyType, aabb AABB, categoryBits uint64, shapeIndex int, forcePairCreation bool) int {
 	if proxyType < 0 || proxyType >= BodyTypeCount {
-		panic("dbox2d: the proxy type is out of range")
+		panic("box2d: the proxy type is out of range")
 	}
 
 	mark := proxyType != StaticBody || forcePairCreation
@@ -115,7 +115,7 @@ func (bp *broadPhase) destroyProxy(proxyKey int) {
 	proxyId := proxyIdOf(proxyKey)
 
 	if proxyType < 0 || proxyType >= BodyTypeCount {
-		panic("dbox2d: the proxy type is out of range")
+		panic("box2d: the proxy type is out of range")
 	}
 	bp.trees[proxyType].destroyProxy(proxyId)
 }
@@ -283,7 +283,7 @@ func (ctx *pairContext) collideProxyAndSubtree(proxy *treeNode, nodes []treeNode
 				ctx.addCandidatePair(shapeId, int(node.aux))
 			} else {
 				if stackCount >= treeStackSize {
-					panic("dbox2d: the pair search stack is full")
+					panic("box2d: the pair search stack is full")
 				}
 				stack[stackCount] = node.leftChild()
 				stackCount++
@@ -304,7 +304,7 @@ func (ctx *pairContext) expandPair(arrayA, arrayB []treeNode, nodeA, nodeB *tree
 		ctx.collideProxyAndSubtree(nodeB, arrayA, nodeA.leftChild())
 	} else {
 		if *stackCount >= treeStackSize {
-			panic("dbox2d: the pair search stack is full")
+			panic("box2d: the pair search stack is full")
 		}
 		stack[*stackCount] = indexPair{a: nodeA.leftChild(), b: nodeB.leftChild()}
 		*stackCount++

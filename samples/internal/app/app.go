@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"runtime"
 
-	"github.com/dhannyell/dbox2d"
-	"github.com/dhannyell/dbox2d/samples"
-	"github.com/dhannyell/dbox2d/samples/internal/draw"
-	"github.com/dhannyell/dbox2d/samples/internal/microui"
-	"github.com/dhannyell/dbox2d/samples/internal/render"
+	"github.com/dhannyell/box2d-go"
+	"github.com/dhannyell/box2d-go/samples"
+	"github.com/dhannyell/box2d-go/samples/internal/draw"
+	"github.com/dhannyell/box2d-go/samples/internal/microui"
+	"github.com/dhannyell/box2d-go/samples/internal/render"
 )
 
 type TextMeasurer interface {

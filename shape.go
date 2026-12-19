@@ -80,7 +80,7 @@ func getShape(w *world, shapeId ShapeId) *shape {
 	id := int(shapeId.index1) - 1
 	s := &w.shapes[id]
 	if s.id != id || s.generation != shapeId.generation {
-		panic("dbox2d: invalid ShapeId")
+		panic("box2d: invalid ShapeId")
 	}
 	return s
 }
@@ -111,7 +111,7 @@ func computeShapeMargin(s *shape) Q {
 		seg := &s.chainSegment().Segment
 		margin = QHalf().Mul(seg.Point1.Distance(seg.Point2))
 	default:
-		panic("dbox2d: unknown shape type")
+		panic("box2d: unknown shape type")
 	}
 
 	return maxAABBMargin.Min(aabbMarginFraction.Mul(margin))
@@ -152,7 +152,7 @@ func createShapeInternal(w *world, b *body, transform WorldTransform, def *Shape
 		w.shapes = append(w.shapes, shape{})
 		w.fatAABBs = append(w.fatAABBs, AABB{})
 	} else if w.shapes[shapeId].id != nullIndex {
-		panic("dbox2d: the shape slot is still in use")
+		panic("box2d: the shape slot is still in use")
 	}
 
 	s := &w.shapes[shapeId]
@@ -169,7 +169,7 @@ func createShapeInternal(w *world, b *body, transform WorldTransform, def *Shape
 	case ChainSegmentShape:
 		*s.chainSegment() = *geometry.(*ChainSegment)
 	default:
-		panic("dbox2d: unknown shape type")
+		panic("box2d: unknown shape type")
 	}
 
 	s.id = shapeId
@@ -226,19 +226,19 @@ func createShape(bodyId BodyId, def *ShapeDef, geometry any, shapeType ShapeType
 	checkDef(def.internalValue)
 	zero := QZero()
 	if !IsValidQ(def.Density) || def.Density.Less(zero) {
-		panic("dbox2d: ShapeDef.Density is not valid")
+		panic("box2d: ShapeDef.Density is not valid")
 	}
 	if !IsValidQ(def.Material.Friction) || def.Material.Friction.Less(zero) {
-		panic("dbox2d: ShapeDef.Material.Friction is not valid")
+		panic("box2d: ShapeDef.Material.Friction is not valid")
 	}
 	if !IsValidQ(def.Material.Restitution) || def.Material.Restitution.Less(zero) {
-		panic("dbox2d: ShapeDef.Material.Restitution is not valid")
+		panic("box2d: ShapeDef.Material.Restitution is not valid")
 	}
 	if !IsValidQ(def.Material.RollingResistance) || def.Material.RollingResistance.Less(zero) {
-		panic("dbox2d: ShapeDef.Material.RollingResistance is not valid")
+		panic("box2d: ShapeDef.Material.RollingResistance is not valid")
 	}
 	if !IsValidQ(def.Material.TangentSpeed) {
-		panic("dbox2d: ShapeDef.Material.TangentSpeed is not valid")
+		panic("box2d: ShapeDef.Material.TangentSpeed is not valid")
 	}
 
 	w := getWorldLocked(bodyId.world0)
@@ -280,7 +280,7 @@ func CreateCapsuleShape(bodyId BodyId, def *ShapeDef, capsule *Capsule) ShapeId 
 // with MakePolygon or MakeBox.
 func CreatePolygonShape(bodyId BodyId, def *ShapeDef, polygon *Polygon) ShapeId {
 	if !IsValidQ(polygon.Radius) || polygon.Radius.Less(QZero()) {
-		panic("dbox2d: Polygon.Radius is not valid")
+		panic("box2d: Polygon.Radius is not valid")
 	}
 	return createShape(bodyId, def, polygon, PolygonShape)
 }
@@ -290,7 +290,7 @@ func CreatePolygonShape(bodyId BodyId, def *ShapeDef, polygon *Polygon) ShapeId 
 func CreateSegmentShape(bodyId BodyId, def *ShapeDef, segment *Segment) ShapeId {
 	lengthSqr := segment.Point1.DistanceSq(segment.Point2)
 	if !linearSlop.Mul(linearSlop).Less(lengthSqr) {
-		panic("dbox2d: the segment is degenerate")
+		panic("box2d: the segment is degenerate")
 	}
 
 	return createShape(bodyId, def, segment, SegmentShape)
@@ -302,16 +302,16 @@ func CreateSegmentShape(bodyId BodyId, def *ShapeDef, segment *Segment) ShapeId 
 func validateMaterial(material *SurfaceMaterial, what string) {
 	zero := QZero()
 	if !IsValidQ(material.Friction) || material.Friction.Less(zero) {
-		panic("dbox2d: " + what + " has an invalid friction")
+		panic("box2d: " + what + " has an invalid friction")
 	}
 	if !IsValidQ(material.Restitution) || material.Restitution.Less(zero) {
-		panic("dbox2d: " + what + " has an invalid restitution")
+		panic("box2d: " + what + " has an invalid restitution")
 	}
 	if !IsValidQ(material.RollingResistance) || material.RollingResistance.Less(zero) {
-		panic("dbox2d: " + what + " has an invalid rolling resistance")
+		panic("box2d: " + what + " has an invalid rolling resistance")
 	}
 	if !IsValidQ(material.TangentSpeed) {
-		panic("dbox2d: " + what + " has an invalid tangent speed")
+		panic("box2d: " + what + " has an invalid tangent speed")
 	}
 }
 
@@ -334,12 +334,12 @@ func isValidGhost(ghost Vec2) bool {
 // b2CreateChainSegmentShape.
 func CreateChainSegmentShape(bodyId BodyId, def *ShapeDef, chainSegment *ChainSegment) ShapeId {
 	if !isValidChainSegment(chainSegment) {
-		panic("dbox2d: the chain segment is not valid")
+		panic("box2d: the chain segment is not valid")
 	}
 
 	lengthSqr := chainSegment.Segment.Point1.DistanceSq(chainSegment.Segment.Point2)
 	if !linearSlop.Mul(linearSlop).Less(lengthSqr) {
-		panic("dbox2d: the chain segment is degenerate")
+		panic("box2d: the chain segment is degenerate")
 	}
 
 	// No parent chain shape
@@ -357,10 +357,10 @@ func CreateChain(bodyId BodyId, def *ChainDef) ChainId {
 
 	pointCount := len(def.Points)
 	if def.IsLoop && pointCount < 3 {
-		panic("dbox2d: a loop chain needs at least 3 points")
+		panic("box2d: a loop chain needs at least 3 points")
 	}
 	if !def.IsLoop && pointCount < 2 {
-		panic("dbox2d: an open chain needs at least 2 points")
+		panic("box2d: an open chain needs at least 2 points")
 	}
 
 	segmentCount := pointCount - 1
@@ -370,12 +370,12 @@ func CreateChain(bodyId BodyId, def *ChainDef) ChainId {
 
 	materialCount := len(def.Materials)
 	if materialCount != 1 && materialCount != segmentCount {
-		panic("dbox2d: ChainDef.Materials must contain one material or one per segment")
+		panic("box2d: ChainDef.Materials must contain one material or one per segment")
 	}
 
 	for i := range def.Points {
 		if !IsValidVec2(def.Points[i]) {
-			panic("dbox2d: ChainDef.Points contains an invalid point")
+			panic("box2d: ChainDef.Points contains an invalid point")
 		}
 	}
 
@@ -387,7 +387,7 @@ func CreateChain(bodyId BodyId, def *ChainDef) ChainId {
 		// These are set to infinity in the default def as a sentinel to
 		// ensure they are set.
 		if !isValidGhost(def.Ghost1) || !isValidGhost(def.Ghost2) {
-			panic("dbox2d: an open chain needs ChainDef.Ghost1 and ChainDef.Ghost2")
+			panic("box2d: an open chain needs ChainDef.Ghost1 and ChainDef.Ghost2")
 		}
 	}
 
@@ -399,7 +399,7 @@ func CreateChain(bodyId BodyId, def *ChainDef) ChainId {
 	if chainID == len(w.chainShapes) {
 		w.chainShapes = append(w.chainShapes, chainShape{})
 	} else if w.chainShapes[chainID].id != nullIndex {
-		panic("dbox2d: the chain slot is still in use")
+		panic("box2d: the chain slot is still in use")
 	}
 
 	chain := &w.chainShapes[chainID]
@@ -483,7 +483,7 @@ func DestroyChain(chainId ChainId) {
 	id := int(chainId.index1) - 1
 	chain := &w.chainShapes[id]
 	if chain.id != id || chain.generation != chainId.generation {
-		panic("dbox2d: invalid ChainId")
+		panic("box2d: invalid ChainId")
 	}
 	b := &w.bodies[chain.bodyId]
 
@@ -498,7 +498,7 @@ func DestroyChain(chainId ChainId) {
 		chainIDPtr = &w.chainShapes[*chainIDPtr].nextChainId
 	}
 	if !found {
-		panic("dbox2d: chain is not attached to its body")
+		panic("box2d: chain is not attached to its body")
 	}
 
 	for _, shapeID := range chain.shapeIndices {
@@ -515,7 +515,7 @@ func getChain(w *world, chainId ChainId) *chainShape {
 	id := int(chainId.index1) - 1
 	chain := &w.chainShapes[id]
 	if chain.id != id || chain.generation != chainId.generation {
-		panic("dbox2d: invalid ChainId")
+		panic("box2d: invalid ChainId")
 	}
 	return chain
 }
@@ -586,7 +586,7 @@ func DestroyShape(shapeId ShapeId, updateBodyMass bool) {
 
 	// Cannot destroy a chain segment that has a parent chain shape
 	if s.shapeType == ChainSegmentShape && s.chainSegment().ChainId != nullIndex {
-		panic("dbox2d: DestroyShape cannot destroy a segment owned by a chain")
+		panic("box2d: DestroyShape cannot destroy a segment owned by a chain")
 	}
 
 	b := &w.bodies[s.bodyId]
@@ -602,7 +602,7 @@ func DestroyShape(shapeId ShapeId, updateBodyMass bool) {
 // broadphase. It corresponds to b2CreateShapeProxy in src/shape.c.
 func createShapeProxy(w *world, s *shape, proxyType BodyType, transform WorldTransform, forcePairCreation bool) {
 	if s.proxyKey != nullIndex {
-		panic("dbox2d: the shape already has a proxy")
+		panic("box2d: the shape already has a proxy")
 	}
 
 	fatAABB := &w.fatAABBs[s.id]
@@ -611,7 +611,7 @@ func createShapeProxy(w *world, s *shape, proxyType BodyType, transform WorldTra
 	// Create proxies in the broad-phase.
 	s.proxyKey = w.broadPhase.createProxy(proxyType, *fatAABB, s.filter.CategoryBits, s.id, forcePairCreation)
 	if proxyTypeOf(s.proxyKey) >= BodyTypeCount {
-		panic("dbox2d: the proxy key carries a bad type")
+		panic("box2d: the proxy key carries a bad type")
 	}
 }
 
@@ -638,7 +638,7 @@ func computeShapeAABB(s *shape, xf WorldTransform) AABB {
 	case ChainSegmentShape:
 		return ComputeSegmentBounds(&s.chainSegment().Segment, xf)
 	default:
-		panic("dbox2d: unknown shape type")
+		panic("box2d: unknown shape type")
 	}
 }
 
@@ -680,7 +680,7 @@ func computeFatShapeAABB(s *shape, xf WorldTransform, extra Q) AABB {
 		v2 := TransformWorldPoint(xf, seg.Point2)
 		lower, upper = posMin(v1, v2), posMax(v1, v2)
 	default:
-		panic("dbox2d: unknown shape type")
+		panic("box2d: unknown shape type")
 	}
 
 	return posBox(lower, upper, radius, extra)
@@ -973,7 +973,7 @@ func makeShapeDistanceProxy(s *shape) ShapeProxy {
 	case ChainSegmentShape:
 		return MakeProxy([]Vec2{s.chainSegment().Segment.Point1, s.chainSegment().Segment.Point2}, QZero())
 	default:
-		panic("dbox2d: unknown shape type")
+		panic("box2d: unknown shape type")
 	}
 }
 
@@ -1031,7 +1031,7 @@ func (chainId ChainId) IsValid() bool {
 		return false
 	}
 	if chain.id != chainIndex {
-		panic("dbox2d: the chain id does not match its slot")
+		panic("box2d: the chain id does not match its slot")
 	}
 
 	return chain.generation == chainId.generation
@@ -1079,7 +1079,7 @@ func (chainId ChainId) SetSurfaceMaterial(material SurfaceMaterial, segmentIndex
 	}
 	chain := getChain(w, chainId)
 	if segmentIndex < 0 || len(chain.shapeIndices) <= segmentIndex {
-		panic("dbox2d: the chain segment index is out of range")
+		panic("box2d: the chain segment index is out of range")
 	}
 	setShapeMaterial(&w.shapes[chain.shapeIndices[segmentIndex]], material)
 }
@@ -1105,7 +1105,7 @@ func (chainId ChainId) GetSurfaceMaterial(segmentIndex int) SurfaceMaterial {
 	w := getWorld(chainId.world0)
 	chain := getChain(w, chainId)
 	if segmentIndex < 0 || len(chain.shapeIndices) <= segmentIndex {
-		panic("dbox2d: the chain segment index is out of range")
+		panic("box2d: the chain segment index is out of range")
 	}
 	return shapeMaterial(&w.shapes[chain.shapeIndices[segmentIndex]])
 }
@@ -1213,7 +1213,7 @@ func (shapeId ShapeId) TestPoint(point Pos) bool {
 // b2Shape_CastRay.
 func (shapeId ShapeId) CastRay(origin Pos, translation Vec2) WorldCastOutput {
 	if !IsValidPos(origin) || !IsValidVec2(translation) {
-		panic("dbox2d: CastRay needs a valid origin and translation")
+		panic("box2d: CastRay needs a valid origin and translation")
 	}
 	w := getWorld(shapeId.world0)
 	s := getShape(w, shapeId)
@@ -1241,7 +1241,7 @@ func (shapeId ShapeId) CastRay(origin Pos, translation Vec2) WorldCastOutput {
 func (shapeId ShapeId) SetDensity(density Q, updateBodyMass bool) {
 	zero := QZero()
 	if !IsValidQ(density) || density.Less(zero) {
-		panic("dbox2d: SetDensity density is not valid")
+		panic("box2d: SetDensity density is not valid")
 	}
 
 	w := getWorldLocked(shapeId.world0)
@@ -1271,7 +1271,7 @@ func (shapeId ShapeId) GetDensity() Q {
 func (shapeId ShapeId) SetFriction(friction Q) {
 	zero := QZero()
 	if !IsValidQ(friction) || friction.Less(zero) {
-		panic("dbox2d: SetFriction friction is not valid")
+		panic("box2d: SetFriction friction is not valid")
 	}
 
 	w := getWorldLocked(shapeId.world0)
@@ -1293,7 +1293,7 @@ func (shapeId ShapeId) GetFriction() Q {
 func (shapeId ShapeId) SetRestitution(restitution Q) {
 	zero := QZero()
 	if !IsValidQ(restitution) || restitution.Less(zero) {
-		panic("dbox2d: SetRestitution restitution is not valid")
+		panic("box2d: SetRestitution restitution is not valid")
 	}
 
 	w := getWorldLocked(shapeId.world0)
@@ -1387,7 +1387,7 @@ var airDensity = QMustParse("1.225")
 // feels it only when wake is set. It corresponds to b2Shape_ApplyWind.
 func (shapeId ShapeId) ApplyWind(wind Vec2, drag, lift Q, wake bool) {
 	if !IsValidVec2(wind) || !IsValidQ(drag) || !IsValidQ(lift) {
-		panic("dbox2d: ApplyWind input is not valid")
+		panic("box2d: ApplyWind input is not valid")
 	}
 
 	w := getWorld(shapeId.world0)
@@ -1416,7 +1416,7 @@ func (shapeId ShapeId) ApplyWind(wind Vec2, drag, lift Q, wake bool) {
 	}
 
 	if b.setIndex != awakeSet {
-		panic("dbox2d: ApplyWind could not wake the body")
+		panic("box2d: ApplyWind could not wake the body")
 	}
 
 	sim := getBodySim(w, b)
@@ -1635,7 +1635,7 @@ func (shapeId ShapeId) GetCircle() Circle {
 	w := getWorld(shapeId.world0)
 	s := getShape(w, shapeId)
 	if s.shapeType != CircleShape {
-		panic("dbox2d: shape is not a circle")
+		panic("box2d: shape is not a circle")
 	}
 	return *s.circle()
 }
@@ -1646,7 +1646,7 @@ func (shapeId ShapeId) GetSegment() Segment {
 	w := getWorld(shapeId.world0)
 	s := getShape(w, shapeId)
 	if s.shapeType != SegmentShape {
-		panic("dbox2d: shape is not a segment")
+		panic("box2d: shape is not a segment")
 	}
 	return *s.segment()
 }
@@ -1657,7 +1657,7 @@ func (shapeId ShapeId) GetChainSegment() ChainSegment {
 	w := getWorld(shapeId.world0)
 	s := getShape(w, shapeId)
 	if s.shapeType != ChainSegmentShape {
-		panic("dbox2d: shape is not a chain segment")
+		panic("box2d: shape is not a chain segment")
 	}
 	return *s.chainSegment()
 }
@@ -1668,7 +1668,7 @@ func (shapeId ShapeId) GetCapsule() Capsule {
 	w := getWorld(shapeId.world0)
 	s := getShape(w, shapeId)
 	if s.shapeType != CapsuleShape {
-		panic("dbox2d: shape is not a capsule")
+		panic("box2d: shape is not a capsule")
 	}
 	return *s.capsule()
 }
@@ -1679,7 +1679,7 @@ func (shapeId ShapeId) GetPolygon() Polygon {
 	w := getWorld(shapeId.world0)
 	s := getShape(w, shapeId)
 	if s.shapeType != PolygonShape {
-		panic("dbox2d: shape is not a polygon")
+		panic("box2d: shape is not a polygon")
 	}
 	return *s.polygon()
 }
@@ -1731,7 +1731,7 @@ func (shapeId ShapeId) SetSegment(segment *Segment) {
 // degenerate segment is ignored. It corresponds to b2Shape_SetChainSegment.
 func (shapeId ShapeId) SetChainSegment(chainSegment *ChainSegment) {
 	if !isValidChainSegment(chainSegment) {
-		panic("dbox2d: the chain segment is not valid")
+		panic("box2d: the chain segment is not valid")
 	}
 
 	w := getWorldLocked(shapeId.world0)
@@ -1739,7 +1739,7 @@ func (shapeId ShapeId) SetChainSegment(chainSegment *ChainSegment) {
 
 	// Cannot modify a chain segment that has a parent chain shape
 	if s.shapeType == ChainSegmentShape && s.chainSegment().ChainId != nullIndex {
-		panic("dbox2d: SetChainSegment cannot change a segment owned by a chain")
+		panic("box2d: SetChainSegment cannot change a segment owned by a chain")
 	}
 
 	lengthSqr := chainSegment.Segment.Point1.DistanceSq(chainSegment.Segment.Point2)

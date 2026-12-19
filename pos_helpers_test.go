@@ -1,7 +1,7 @@
 package b2
 
 // posX and posY read one coordinate of a position as a scalar. Under
-// dbox2d_double a Pos holds float64 coordinates; these helpers keep the
+// box2d_double a Pos holds float64 coordinates; these helpers keep the
 // scalar tests identical in every build mode.
 func posX(p Pos) Q { return ToVec2(p).X }
 
