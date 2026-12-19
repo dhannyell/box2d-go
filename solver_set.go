@@ -455,6 +455,10 @@ func trySleepIsland(w *world, islandId int) {
 		isl.setIndex = sleepSetId
 		isl.localIndex = 0
 	}
+
+	if w.splitIslandId == islandId {
+		w.splitIslandId = nullIndex
+	}
 }
 
 // mergeSolverSets merges two sleeping sets. It moves the smaller set into
