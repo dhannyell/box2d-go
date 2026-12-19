@@ -442,3 +442,31 @@ func TestSleepClearsTheBodyMoveIndex(t *testing.T) {
 	idA.SetAwake(false)
 	validateSolverSets(w)
 }
+
+// TestSleepClearsTheSplitCandidate pins the reset of splitIslandId when the
+// candidate island sleeps. A lone body sleeps with a pending split, and the
+// next step must not split its sleeping island.
+func TestSleepClearsTheSplitCandidate(t *testing.T) {
+	worldId := createTestWorld(t)
+	w := getWorldFromId(worldId)
+
+	idA := addDynamicCircle(t, worldId, v2(0, 0))
+	// Another body stays awake, so the next step solves and splits.
+	addDynamicCircle(t, worldId, v2(10, 0))
+
+	bodyA := getBodyFullId(w, idA)
+	islandId := bodyA.islandId
+	w.islands[islandId].constraintRemoveCount = 1
+	w.splitIslandId = islandId
+
+	trySleepIsland(w, islandId)
+	if bodyA.setIndex < firstSleepingSet {
+		t.Fatalf("the lone body with a pending split stays awake")
+	}
+	if w.splitIslandId != nullIndex {
+		t.Errorf("the sleeping island is still the split candidate")
+	}
+
+	worldId.Step(QFromRatio(1, 60), 4)
+	validateSolverSets(w)
+}
