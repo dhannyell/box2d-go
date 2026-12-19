@@ -32,7 +32,7 @@ func computePolygonCentroid(vertices []Vec2) Vec2 {
 	}
 
 	if !scalarEpsilon.Less(area) {
-		panic("dbox2d: a polygon centroid needs a positive area")
+		panic("box2d: a polygon centroid needs a positive area")
 	}
 	center = makeRecip(area).scaleVec(center)
 
@@ -46,7 +46,7 @@ func computePolygonCentroid(vertices []Vec2) Vec2 {
 // the corners. It panics on a hull that ValidateHull rejects.
 func MakePolygon(hull *Hull, radius Q) Polygon {
 	if !ValidateHull(hull) {
-		panic("dbox2d: MakePolygon needs a hull from ComputeHull")
+		panic("box2d: MakePolygon needs a hull from ComputeHull")
 	}
 
 	shape := Polygon{}
@@ -67,7 +67,7 @@ func MakePolygon(hull *Hull, radius Q) Polygon {
 		}
 		edge := shape.Vertices[i2].Sub(shape.Vertices[i1])
 		if !scalarEpsilonSq.Less(edge.Dot(edge)) {
-			panic("dbox2d: a polygon edge has zero length")
+			panic("box2d: a polygon edge has zero length")
 		}
 		shape.Normals[i] = CrossVS(edge, QOne()).Normalize()
 	}
@@ -87,7 +87,7 @@ func MakeOffsetPolygon(hull *Hull, position Vec2, rotation Rot) Polygon {
 // at a position and a rotation, with rounded corners of the given radius.
 func MakeOffsetRoundedPolygon(hull *Hull, position Vec2, rotation Rot, radius Q) Polygon {
 	if !ValidateHull(hull) {
-		panic("dbox2d: MakeOffsetRoundedPolygon needs a hull from ComputeHull")
+		panic("box2d: MakeOffsetRoundedPolygon needs a hull from ComputeHull")
 	}
 
 	transform := Transform{P: position, Q: rotation}
@@ -110,7 +110,7 @@ func MakeOffsetRoundedPolygon(hull *Hull, position Vec2, rotation Rot, radius Q)
 		}
 		edge := shape.Vertices[i2].Sub(shape.Vertices[i1])
 		if !scalarEpsilonSq.Less(edge.Dot(edge)) {
-			panic("dbox2d: a polygon edge has zero length")
+			panic("box2d: a polygon edge has zero length")
 		}
 		shape.Normals[i] = CrossVS(edge, QOne()).Normalize()
 	}
@@ -133,10 +133,10 @@ func MakeBox(halfWidth, halfHeight Q) Polygon {
 	one := QOne()
 
 	if !IsValidQ(halfWidth) || !zero.Less(halfWidth) {
-		panic("dbox2d: MakeBox needs a positive half-width")
+		panic("box2d: MakeBox needs a positive half-width")
 	}
 	if !IsValidQ(halfHeight) || !zero.Less(halfHeight) {
-		panic("dbox2d: MakeBox needs a positive half-height")
+		panic("box2d: MakeBox needs a positive half-height")
 	}
 
 	shape := Polygon{}
@@ -158,7 +158,7 @@ func MakeBox(halfWidth, halfHeight Q) Polygon {
 // hull.
 func MakeRoundedBox(halfWidth, halfHeight, radius Q) Polygon {
 	if !IsValidQ(radius) || radius.Less(QZero()) {
-		panic("dbox2d: MakeRoundedBox needs a radius that is not negative")
+		panic("box2d: MakeRoundedBox needs a radius that is not negative")
 	}
 	shape := MakeBox(halfWidth, halfHeight)
 	shape.Radius = radius
@@ -178,7 +178,7 @@ func MakeOffsetRoundedBox(halfWidth, halfHeight Q, center Vec2, rotation Rot, ra
 	one := QOne()
 
 	if !IsValidQ(radius) || radius.Less(zero) {
-		panic("dbox2d: MakeOffsetRoundedBox needs a radius that is not negative")
+		panic("box2d: MakeOffsetRoundedBox needs a radius that is not negative")
 	}
 
 	xf := Transform{P: center, Q: rotation}
@@ -275,7 +275,7 @@ func ComputePolygonMass(shape *Polygon, density Q) MassData {
 	// triangle of the polygon fan. See the reference for the derivation.
 
 	if shape.Count <= 0 {
-		panic("dbox2d: ComputePolygonMass needs at least one vertex")
+		panic("box2d: ComputePolygonMass needs at least one vertex")
 	}
 
 	if shape.Count == 1 {
@@ -354,7 +354,7 @@ func ComputePolygonMass(shape *Polygon, density Q) MassData {
 
 	// Center of mass, shift back from origin at r
 	if !scalarEpsilon.Less(area) {
-		panic("dbox2d: ComputePolygonMass needs a positive area")
+		panic("box2d: ComputePolygonMass needs a positive area")
 	}
 	center = makeRecip(area).scaleVec(center)
 	massData.Center = r.Add(center)
@@ -365,7 +365,7 @@ func ComputePolygonMass(shape *Polygon, density Q) MassData {
 	// Shift inertia to center of mass
 	massData.RotationalInertia = massData.RotationalInertia.Sub(massData.Mass.Mul(center.Dot(center)))
 	if massData.RotationalInertia.Less(QZero()) {
-		panic("dbox2d: the polygon inertia is negative")
+		panic("box2d: the polygon inertia is negative")
 	}
 
 	return massData
@@ -390,7 +390,7 @@ func ComputeCapsuleBounds(shape *Capsule, xf WorldTransform) AABB {
 // corresponds to b2ComputePolygonBounds.
 func ComputePolygonBounds(shape *Polygon, xf WorldTransform) AABB {
 	if shape.Count <= 0 {
-		panic("dbox2d: ComputePolygonBounds needs at least one vertex")
+		panic("box2d: ComputePolygonBounds needs at least one vertex")
 	}
 	lower := TransformWorldPoint(xf, shape.Vertices[0])
 	upper := lower
@@ -447,7 +447,7 @@ func PointInCapsule(shape *Capsule, point Vec2) bool {
 // overlap reports a hit at the ray origin with a zero fraction.
 func CastRayCircle(shape *Circle, input *RayCastInput) CastOutput {
 	if !IsValidRay(input) {
-		panic("dbox2d: RayCastCircle needs a valid ray")
+		panic("box2d: RayCastCircle needs a valid ray")
 	}
 
 	zero := QZero()
@@ -520,7 +520,7 @@ func CastRayCircle(shape *Circle, input *RayCastInput) CastOutput {
 // overlap reports a hit at the ray origin with a zero fraction.
 func CastRayCapsule(shape *Capsule, input *RayCastInput) CastOutput {
 	if !IsValidRay(input) {
-		panic("dbox2d: RayCastCapsule needs a valid ray")
+		panic("box2d: RayCastCapsule needs a valid ray")
 	}
 
 	zero := QZero()
@@ -714,7 +714,7 @@ func CastRaySegment(shape *Segment, input *RayCastInput, oneSided bool) CastOutp
 // stage, so this function accepts only a polygon with a zero radius.
 func CastRayPolygon(shape *Polygon, input *RayCastInput) CastOutput {
 	if !IsValidRay(input) {
-		panic("dbox2d: RayCastPolygon needs a valid ray")
+		panic("box2d: RayCastPolygon needs a valid ray")
 	}
 
 	zero := QZero()
@@ -778,7 +778,7 @@ func CastRayPolygon(shape *Polygon, input *RayCastInput) CastOutput {
 	}
 
 	if lower.Less(zero) || input.MaxFraction.Less(lower) {
-		panic("dbox2d: the polygon ray cast left the ray range")
+		panic("box2d: the polygon ray cast left the ray range")
 	}
 
 	if index >= 0 {

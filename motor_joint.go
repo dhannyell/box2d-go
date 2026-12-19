@@ -58,7 +58,7 @@ func clampImpulseLength(impulse Vec2, maxImpulse Q) Vec2 {
 // src/motor_joint.c.
 func prepareMotorJoint(base *jointSim, context *stepContext) {
 	if base.jointType != MotorJoint {
-		panic("dbox2d: the joint is not a motor joint")
+		panic("box2d: the joint is not a motor joint")
 	}
 	bodySimA, bodySimB, indexA, indexB := prepareJointBodies(base, context)
 	mA := base.invMassA
@@ -105,7 +105,7 @@ func prepareMotorJoint(base *jointSim, context *stepContext) {
 // src/motor_joint.c.
 func warmStartMotorJoint(base *jointSim, context *stepContext) {
 	if base.jointType != MotorJoint {
-		panic("dbox2d: the joint is not a motor joint")
+		panic("box2d: the joint is not a motor joint")
 	}
 
 	mA := base.invMassA
@@ -139,7 +139,7 @@ func warmStartMotorJoint(base *jointSim, context *stepContext) {
 // The springs act during relax as well, so the solve takes no useBias.
 func solveMotorJoint(base *jointSim, context *stepContext) {
 	if base.jointType != MotorJoint {
-		panic("dbox2d: the joint is not a motor joint")
+		panic("box2d: the joint is not a motor joint")
 	}
 
 	mA := base.invMassA

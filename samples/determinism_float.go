@@ -1,4 +1,4 @@
-//go:build !dbox2d_fixed
+//go:build !box2d_fixed
 
 package samples
 
@@ -6,7 +6,7 @@ import (
 	"encoding/binary"
 	"math"
 
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 )
 
 // appendScalarBytes appends the bits of a scalar in the byte order of the

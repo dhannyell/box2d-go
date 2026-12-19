@@ -1,4 +1,4 @@
-//go:build !dbox2d_double || dbox2d_fixed
+//go:build !box2d_double || box2d_fixed
 
 package b2
 

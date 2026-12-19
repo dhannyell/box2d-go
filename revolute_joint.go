@@ -77,7 +77,7 @@ func getRevoluteJointTorque(w *world, base *jointSim) Q {
 // src/revolute_joint.c.
 func prepareRevoluteJoint(base *jointSim, context *stepContext) {
 	if base.jointType != RevoluteJoint {
-		panic("dbox2d: the joint is not a revolute joint")
+		panic("box2d: the joint is not a revolute joint")
 	}
 	bodySimA, bodySimB, indexA, indexB := prepareJointBodies(base, context)
 	joint := base.revolute()
@@ -114,7 +114,7 @@ func prepareRevoluteJoint(base *jointSim, context *stepContext) {
 // src/revolute_joint.c.
 func warmStartRevoluteJoint(base *jointSim, context *stepContext) {
 	if base.jointType != RevoluteJoint {
-		panic("dbox2d: the joint is not a revolute joint")
+		panic("box2d: the joint is not a revolute joint")
 	}
 
 	mA := base.invMassA
@@ -148,7 +148,7 @@ func warmStartRevoluteJoint(base *jointSim, context *stepContext) {
 // through angularCdot and apply them once, with the point constraint.
 func solveRevoluteJoint(base *jointSim, context *stepContext, useBias bool) {
 	if base.jointType != RevoluteJoint {
-		panic("dbox2d: the joint is not a revolute joint")
+		panic("box2d: the joint is not a revolute joint")
 	}
 
 	mA := base.invMassA

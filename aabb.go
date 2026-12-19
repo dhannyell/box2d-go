@@ -94,7 +94,7 @@ func AABBOverlaps(a, b AABB) bool {
 // It panics when points is empty.
 func MakeAABB(points []Vec2, radius Q) AABB {
 	if len(points) == 0 {
-		panic("dbox2d: MakeAABB needs at least one point")
+		panic("box2d: MakeAABB needs at least one point")
 	}
 
 	a := AABB{LowerBound: points[0], UpperBound: points[0]}

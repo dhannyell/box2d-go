@@ -1,4 +1,4 @@
-module github.com/dhannyell/dbox2d
+module github.com/dhannyell/box2d-go
 
 go 1.26.8
 

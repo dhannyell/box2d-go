@@ -6,9 +6,9 @@
 package app
 
 import (
-	"github.com/dhannyell/dbox2d"
-	"github.com/dhannyell/dbox2d/samples"
-	"github.com/dhannyell/dbox2d/samples/internal/microui"
+	"github.com/dhannyell/box2d-go"
+	"github.com/dhannyell/box2d-go/samples"
+	"github.com/dhannyell/box2d-go/samples/internal/microui"
 )
 
 // uiCaptured reports whether the pointer is over, or a control holds focus

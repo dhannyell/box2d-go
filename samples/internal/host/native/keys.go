@@ -5,7 +5,7 @@ package native
 import (
 	"github.com/go-gl/glfw/v3.4/glfw"
 
-	"github.com/dhannyell/dbox2d/samples"
+	"github.com/dhannyell/box2d-go/samples"
 )
 
 // keyOf maps a GLFW key to the samples.Key it equals numerically, keeping

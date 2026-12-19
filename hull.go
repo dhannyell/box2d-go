@@ -66,7 +66,7 @@ func recurseHull(p1, p2 Vec2, ps []Vec2) Hull {
 	}
 
 	if hull.Count >= MaxPolygonVertices {
-		panic("dbox2d: the quickhull recursion overflowed the vertex limit")
+		panic("box2d: the quickhull recursion overflowed the vertex limit")
 	}
 
 	return hull
@@ -208,7 +208,7 @@ func ComputeHull(points []Vec2) Hull {
 	}
 
 	if hull.Count > MaxPolygonVertices {
-		panic("dbox2d: the hull overflowed the vertex limit")
+		panic("box2d: the hull overflowed the vertex limit")
 	}
 
 	// merge collinear

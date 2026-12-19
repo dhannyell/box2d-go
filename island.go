@@ -53,7 +53,7 @@ type islandSim struct {
 // b2CreateIsland in src/island.c.
 func createIsland(w *world, setIndex int) *island {
 	if setIndex != awakeSet && setIndex < firstSleepingSet {
-		panic("dbox2d: an island lives in the awake set or in a sleeping set")
+		panic("box2d: an island lives in the awake set or in a sleeping set")
 	}
 
 	islandId := w.islandIdPool.allocId()
@@ -61,7 +61,7 @@ func createIsland(w *world, setIndex int) *island {
 	if islandId == len(w.islands) {
 		w.islands = append(w.islands, island{})
 	} else if w.islands[islandId].setIndex != nullIndex {
-		panic("dbox2d: the island slot is in use")
+		panic("box2d: the island slot is in use")
 	}
 
 	set := &w.solverSets[setIndex]
@@ -94,7 +94,7 @@ func destroyIsland(w *world, islandId int) {
 		localIndex := isl.localIndex
 		lastIndex := len(set.islandSims) - 1
 		if localIndex < 0 || localIndex > lastIndex {
-			panic("dbox2d: the island local index is out of range")
+			panic("box2d: the island local index is out of range")
 		}
 		moveIslandId := set.islandSims[lastIndex].islandId
 		set.islandSims[localIndex] = set.islandSims[lastIndex]
@@ -184,7 +184,7 @@ func mergeIslands(w *world, islandIdA, islandIdB int) int {
 // b2AddContactToIsland in src/island.c.
 func addContactToIsland(w *world, islandId int, c *contact) {
 	if c.islandId != nullIndex || c.islandIndex != nullIndex {
-		panic("dbox2d: the contact is already in an island")
+		panic("box2d: the contact is already in an island")
 	}
 
 	isl := &w.islands[islandId]
@@ -203,7 +203,7 @@ func addContactToIsland(w *world, islandId int, c *contact) {
 // of its bodies. It corresponds to b2LinkContact in src/island.c.
 func linkContact(w *world, c *contact) {
 	if c.flags&contactTouchingFlag == 0 {
-		panic("dbox2d: only a touching contact links islands")
+		panic("box2d: only a touching contact links islands")
 	}
 
 	bodyIdA := c.edges[0].bodyId
@@ -213,10 +213,10 @@ func linkContact(w *world, c *contact) {
 	bodyB := &w.bodies[bodyIdB]
 
 	if bodyA.setIndex == disabledSet || bodyB.setIndex == disabledSet {
-		panic("dbox2d: a disabled body cannot link a contact")
+		panic("box2d: a disabled body cannot link a contact")
 	}
 	if bodyA.setIndex == staticSet && bodyB.setIndex == staticSet {
-		panic("dbox2d: two static bodies cannot link a contact")
+		panic("box2d: two static bodies cannot link a contact")
 	}
 
 	// Wake bodyB if bodyA is awake and bodyB is sleeping
@@ -234,13 +234,13 @@ func linkContact(w *world, c *contact) {
 
 	// Static bodies have null island indices.
 	if bodyA.setIndex == staticSet && islandIdA != nullIndex {
-		panic("dbox2d: a static body has no island")
+		panic("box2d: a static body has no island")
 	}
 	if bodyB.setIndex == staticSet && islandIdB != nullIndex {
-		panic("dbox2d: a static body has no island")
+		panic("box2d: a static body has no island")
 	}
 	if islandIdA == nullIndex && islandIdB == nullIndex {
-		panic("dbox2d: a contact links at least one island")
+		panic("box2d: a contact links at least one island")
 	}
 
 	// Merge islands. This will destroy one of the islands.
@@ -255,7 +255,7 @@ func linkContact(w *world, c *contact) {
 // src/island.c.
 func unlinkContact(w *world, c *contact) {
 	if c.islandId == nullIndex {
-		panic("dbox2d: the contact is not in an island")
+		panic("box2d: the contact is not in an island")
 	}
 
 	// remove from island
@@ -264,7 +264,7 @@ func unlinkContact(w *world, c *contact) {
 
 	removeIndex := c.islandIndex
 	if removeIndex < 0 || removeIndex >= len(isl.contacts) || isl.contacts[removeIndex].contactId != c.contactId {
-		panic("dbox2d: the contact island index is stale")
+		panic("box2d: the contact island index is stale")
 	}
 
 	var movedIndex int
@@ -273,7 +273,7 @@ func unlinkContact(w *world, c *contact) {
 		// Fix islandIndex on the contact that was swapped into removeIndex
 		movedContact := &w.contacts[isl.contacts[removeIndex].contactId]
 		if movedContact.islandIndex != movedIndex {
-			panic("dbox2d: the moved contact island index does not match")
+			panic("box2d: the moved contact island index does not match")
 		}
 		movedContact.islandIndex = removeIndex
 	}
@@ -287,7 +287,7 @@ func unlinkContact(w *world, c *contact) {
 // b2AddJointToIsland in src/island.c.
 func addJointToIsland(w *world, islandId int, j *joint) {
 	if j.islandId != nullIndex || j.islandIndex != nullIndex {
-		panic("dbox2d: the joint is already in an island")
+		panic("box2d: the joint is already in an island")
 	}
 
 	isl := &w.islands[islandId]
@@ -309,7 +309,7 @@ func linkJoint(w *world, j *joint) {
 	bodyB := &w.bodies[j.edges[1].bodyId]
 
 	if bodyA.bodyType != DynamicBody && bodyB.bodyType != DynamicBody {
-		panic("dbox2d: a linked joint has a dynamic body")
+		panic("box2d: a linked joint has a dynamic body")
 	}
 
 	if bodyA.setIndex == awakeSet && bodyB.setIndex >= firstSleepingSet {
@@ -322,7 +322,7 @@ func linkJoint(w *world, j *joint) {
 	islandIdB := bodyB.islandId
 
 	if islandIdA == nullIndex && islandIdB == nullIndex {
-		panic("dbox2d: a joint links at least one island")
+		panic("box2d: a joint links at least one island")
 	}
 
 	// Merge islands. This will destroy one of the islands.
@@ -345,7 +345,7 @@ func unlinkJoint(w *world, j *joint) {
 
 	removeIndex := j.islandIndex
 	if removeIndex < 0 || removeIndex >= len(isl.joints) || isl.joints[removeIndex].jointId != j.jointId {
-		panic("dbox2d: the joint island index is stale")
+		panic("box2d: the joint island index is stale")
 	}
 
 	var movedIndex int
@@ -354,7 +354,7 @@ func unlinkJoint(w *world, j *joint) {
 		// Fix islandIndex on the joint that was swapped into removeIndex
 		movedJoint := &w.joints[isl.joints[removeIndex].jointId]
 		if movedJoint.islandIndex != movedIndex {
-			panic("dbox2d: the moved joint island index does not match")
+			panic("box2d: the moved joint island index does not match")
 		}
 		movedJoint.islandIndex = removeIndex
 	}
@@ -407,10 +407,10 @@ func islandUnion(parents, ranks []int, node1, node2 int, contactCounts, jointCou
 func splitIsland(w *world, baseId int) {
 	baseIsland := &w.islands[baseId]
 	if baseIsland.constraintRemoveCount <= 0 {
-		panic("dbox2d: a split island has removed constraints")
+		panic("box2d: a split island has removed constraints")
 	}
 	if baseIsland.setIndex != awakeSet {
-		panic("dbox2d: only an awake island splits")
+		panic("box2d: only an awake island splits")
 	}
 
 	// Cache base island fields before createIsland, which may reallocate
@@ -532,7 +532,7 @@ func splitIsland(w *world, baseId int) {
 	}
 
 	if islandCount != componentCount {
-		panic("dbox2d: the split island count does not match the components")
+		panic("box2d: the split island count does not match the components")
 	}
 
 	// Map from new island index to island id
@@ -619,60 +619,60 @@ func validateIsland(w *world, islandId int) {
 
 	isl := &w.islands[islandId]
 	if isl.islandId != islandId {
-		panic("dbox2d: the island id does not match its slot")
+		panic("box2d: the island id does not match its slot")
 	}
 	if isl.setIndex == nullIndex {
-		panic("dbox2d: the island has no set")
+		panic("box2d: the island has no set")
 	}
 
 	if len(isl.bodies) == 0 {
-		panic("dbox2d: the island has no bodies")
+		panic("box2d: the island has no bodies")
 	}
 	if len(isl.bodies) > w.bodyIdPool.idCount() {
-		panic("dbox2d: the island holds more bodies than the pool")
+		panic("box2d: the island holds more bodies than the pool")
 	}
 	for i, bodyId := range isl.bodies {
 		b := &w.bodies[bodyId]
 		if b.islandId != islandId {
-			panic("dbox2d: a body does not point back at its island")
+			panic("box2d: a body does not point back at its island")
 		}
 		if b.islandIndex != i {
-			panic("dbox2d: a body island index is stale")
+			panic("box2d: a body island index is stale")
 		}
 		if b.setIndex != isl.setIndex {
-			panic("dbox2d: a body and its island differ in set")
+			panic("box2d: a body and its island differ in set")
 		}
 	}
 
 	if len(isl.contacts) > w.contactIdPool.idCount() {
-		panic("dbox2d: the island holds more contacts than the pool")
+		panic("box2d: the island holds more contacts than the pool")
 	}
 	for i := range isl.contacts {
 		c := &w.contacts[isl.contacts[i].contactId]
 		if c.setIndex != isl.setIndex {
-			panic("dbox2d: a contact and its island differ in set")
+			panic("box2d: a contact and its island differ in set")
 		}
 		if c.islandId != islandId {
-			panic("dbox2d: a contact does not point back at its island")
+			panic("box2d: a contact does not point back at its island")
 		}
 		if c.islandIndex != i {
-			panic("dbox2d: a contact island index is stale")
+			panic("box2d: a contact island index is stale")
 		}
 	}
 
 	if len(isl.joints) > w.jointIdPool.idCount() {
-		panic("dbox2d: the island joint count exceeds the pool")
+		panic("box2d: the island joint count exceeds the pool")
 	}
 	for i := range isl.joints {
 		j := &w.joints[isl.joints[i].jointId]
 		if j.setIndex != isl.setIndex {
-			panic("dbox2d: a joint and its island differ in set")
+			panic("box2d: a joint and its island differ in set")
 		}
 		if j.islandId != islandId {
-			panic("dbox2d: a joint does not point back at its island")
+			panic("box2d: a joint does not point back at its island")
 		}
 		if j.islandIndex != i {
-			panic("dbox2d: a joint island index is stale")
+			panic("box2d: a joint island index is stale")
 		}
 	}
 }

@@ -33,6 +33,6 @@ const secretCookie = 1152023
 // corresponds to B2_CHECK_DEF in src/core.h.
 func checkDef(internalValue int) {
 	if internalValue != secretCookie {
-		panic("dbox2d: initialize a definition with its Default function")
+		panic("box2d: initialize a definition with its Default function")
 	}
 }

@@ -29,7 +29,7 @@ const arenaInitialEntryCapacity = 32
 // createArenaAllocator returns an arena with the given byte capacity.
 func createArenaAllocator(capacity int) arenaAllocator {
 	if capacity < 0 {
-		panic("dbox2d: negative arena capacity")
+		panic("box2d: negative arena capacity")
 	}
 	return arenaAllocator{
 		data:    make([]byte, capacity),
@@ -64,7 +64,7 @@ func getMaxArenaAllocation(a *arenaAllocator) int {
 // port keeps the rounding so the accounting numbers match.
 func (a *arenaAllocator) allocateItem(size int, name string) []byte {
 	if size < 0 {
-		panic("dbox2d: negative arena allocation")
+		panic("box2d: negative arena allocation")
 	}
 	size32 := ((size - 1) | 0x1F) + 1
 
@@ -96,11 +96,11 @@ func (a *arenaAllocator) allocateItem(size int, name string) []byte {
 func (a *arenaAllocator) freeItem(mem []byte) {
 	entryCount := len(a.entries)
 	if entryCount == 0 {
-		panic("dbox2d: free on an empty arena")
+		panic("box2d: free on an empty arena")
 	}
 	entry := &a.entries[entryCount-1]
 	if len(mem) != entry.size || (entry.size > 0 && &mem[0] != &entry.data[0]) {
-		panic("dbox2d: arena free out of order")
+		panic("box2d: arena free out of order")
 	}
 	if !entry.usedHeap {
 		a.index -= entry.size
@@ -113,7 +113,7 @@ func (a *arenaAllocator) freeItem(mem []byte) {
 // must be empty; the reference grows between steps only.
 func (a *arenaAllocator) grow() {
 	if a.allocation != 0 {
-		panic("dbox2d: grow on an arena in use")
+		panic("box2d: grow on an arena in use")
 	}
 	if a.maxAllocation > len(a.data) {
 		a.data = make([]byte, a.maxAllocation+a.maxAllocation/2)

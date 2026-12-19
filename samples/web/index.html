@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>dbox2d samples</title>
+<title>box2d-go samples</title>
 <style>
   html, body { margin: 0; height: 100%; background: #1e1e1e; }
   canvas { display: block; width: 100vw; height: 100vh; }
@@ -38,7 +38,7 @@ if (!navigator.gpu) {
   // ?mode=fixed loads the fixed build; the default is the float build.
   const mode = new URLSearchParams(location.search).get("mode") === "fixed" ? "fixed" : "float";
   const binary = mode === "fixed" ? "app-fixed.wasm" : "app.wasm";
-  document.title = "dbox2d samples (" + mode + ")";
+  document.title = "box2d-go samples (" + mode + ")";
   loadScript("wasm_exec.js").then(() => {
     const go = new Go();
     return WebAssembly.instantiateStreaming(fetch(binary), go.importObject).then((result) => {

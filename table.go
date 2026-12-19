@@ -90,7 +90,7 @@ func (s *hashSet) findSlot(key uint64, hash uint32) int {
 func (s *hashSet) addKeyHaveCapacity(key uint64, hash uint32) {
 	index := s.findSlot(key, hash)
 	if s.items[index].hash != 0 {
-		panic("dbox2d: hash set slot occupied")
+		panic("box2d: hash set slot occupied")
 	}
 
 	s.items[index] = setItem{key: key, hash: hash}
@@ -116,7 +116,7 @@ func (s *hashSet) grow() {
 	}
 
 	if s.count != oldCount {
-		panic("dbox2d: hash set lost items in growth")
+		panic("box2d: hash set lost items in growth")
 	}
 }
 
@@ -124,7 +124,7 @@ func (s *hashSet) grow() {
 // b2ContainsKey in src/table.c.
 func (s *hashSet) containsKey(key uint64) bool {
 	if key == 0 {
-		panic("dbox2d: zero hash set key")
+		panic("box2d: zero hash set key")
 	}
 
 	hash := keyHash(key)
@@ -136,13 +136,13 @@ func (s *hashSet) containsKey(key uint64) bool {
 // It corresponds to b2AddKey in src/table.c.
 func (s *hashSet) addKey(key uint64) bool {
 	if key == 0 {
-		panic("dbox2d: zero hash set key")
+		panic("box2d: zero hash set key")
 	}
 
 	hash := keyHash(key)
 	// A zero hash would look like an empty slot.
 	if hash == 0 {
-		panic("dbox2d: zero hash")
+		panic("box2d: zero hash")
 	}
 
 	index := s.findSlot(key, hash)
@@ -175,7 +175,7 @@ func (s *hashSet) removeKey(key uint64) bool {
 	items[i] = setItem{}
 
 	if s.count == 0 {
-		panic("dbox2d: hash set underflow")
+		panic("box2d: hash set underflow")
 	}
 	s.count--
 

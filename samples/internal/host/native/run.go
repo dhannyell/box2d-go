@@ -11,10 +11,10 @@ import (
 
 	"github.com/go-gl/glfw/v3.4/glfw"
 
-	"github.com/dhannyell/dbox2d/samples/internal/app"
-	"github.com/dhannyell/dbox2d/samples/internal/draw"
-	"github.com/dhannyell/dbox2d/samples/internal/host/wgpuhost"
-	"github.com/dhannyell/dbox2d/samples/internal/render"
+	"github.com/dhannyell/box2d-go/samples/internal/app"
+	"github.com/dhannyell/box2d-go/samples/internal/draw"
+	"github.com/dhannyell/box2d-go/samples/internal/host/wgpuhost"
+	"github.com/dhannyell/box2d-go/samples/internal/render"
 )
 
 // windowWidth and windowHeight are window coordinates, not framebuffer
@@ -34,7 +34,7 @@ func Run() error {
 
 	glfw.WindowHint(glfw.ClientAPI, glfw.NoAPI)
 	glfw.WindowHint(glfw.Resizable, glfw.True)
-	window, err := glfw.CreateWindow(windowWidth, windowHeight, "dbox2d samples", nil, nil)
+	window, err := glfw.CreateWindow(windowWidth, windowHeight, "box2d-go samples", nil, nil)
 	if err != nil {
 		return fmt.Errorf("native: create window: %w", err)
 	}

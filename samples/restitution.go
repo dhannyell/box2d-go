@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 )
 
 func init() {

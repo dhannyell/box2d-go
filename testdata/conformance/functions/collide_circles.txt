@@ -1,4 +1,4 @@
-# dbox2d conformance trace v2 kind=function name=collide_circles ref=cd26c7e cc=gcc-13.2.0 flags=-O3,-DNDEBUG,-std=gnu17,-ffp-contract=off,-fno-fast-math
+# box2d-go conformance trace v2 kind=function name=collide_circles ref=cd26c7e cc=gcc-13.2.0 flags=-O3,-DNDEBUG,-std=gnu17,-ffp-contract=off,-fno-fast-math
 cases 256
 case 0 bddaf5b6 3da143a8 00000000 baef6800 bda0f20f 3dfb625e 3c8eb022 bd08068a bf48610f 3f1f5302 | 00000000 00000000 0
 case 1 3e4fe5a0 3e95772a 3ec83a90 bec2d786 3b828100 3f05d60c 3c46b068 3dfecad0 be3fedc4 bf7b7693 | befb140f 3f5f1aed 1 3e35c0d4 3eacb24c bf2d9293 0

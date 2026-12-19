@@ -18,7 +18,7 @@ func getPogoJointForce(w *world, base *jointSim) Vec2 {
 // preparePogoJoint corresponds to b2PreparePogoJoint in src/pogo_joint.c.
 func preparePogoJoint(base *jointSim, context *stepContext) {
 	if base.jointType != PogoJoint {
-		panic("dbox2d: the joint is not a pogo joint")
+		panic("box2d: the joint is not a pogo joint")
 	}
 	bodySimA, bodySimB, indexA, indexB := prepareJointBodies(base, context)
 	mA := base.invMassA
@@ -60,7 +60,7 @@ func preparePogoJoint(base *jointSim, context *stepContext) {
 // src/pogo_joint.c. A pogo without a spring holds no impulse.
 func warmStartPogoJoint(base *jointSim, context *stepContext) {
 	if base.jointType != PogoJoint {
-		panic("dbox2d: the joint is not a pogo joint")
+		panic("box2d: the joint is not a pogo joint")
 	}
 
 	mA := base.invMassA
@@ -96,7 +96,7 @@ func warmStartPogoJoint(base *jointSim, context *stepContext) {
 // solvePogoJoint corresponds to b2SolvePogoJoint in src/pogo_joint.c.
 func solvePogoJoint(base *jointSim, context *stepContext, useBias bool) {
 	if base.jointType != PogoJoint {
-		panic("dbox2d: the joint is not a pogo joint")
+		panic("box2d: the joint is not a pogo joint")
 	}
 
 	mA := base.invMassA

@@ -8,7 +8,7 @@ package samples
 import (
 	"strconv"
 
-	b2 "github.com/dhannyell/dbox2d"
+	b2 "github.com/dhannyell/box2d-go"
 )
 
 func init() {

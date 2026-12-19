@@ -1,4 +1,4 @@
-//go:build !dbox2d_validate
+//go:build !box2d_validate
 
 package b2
 

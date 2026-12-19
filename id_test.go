@@ -3,7 +3,7 @@ package b2_test
 import (
 	"testing"
 
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 )
 
 // TestIdRoundTrip checks the packed form of each id. An application stores

@@ -1,6 +1,6 @@
 # Conformance traces
 
-This tool generates the frozen inputs used to compare `dbox2d` with the
+This tool generates the frozen inputs used to compare `box2d-go` with the
 Box2D reference. It covers collision functions and simulation scenes;
 the Go tests consume the generated files in `testdata/conformance/`.
 
@@ -33,7 +33,7 @@ cmake --build build/conformance
 Every file starts with this line:
 
 ```text
-# dbox2d conformance trace v1 kind=<function|scene> name=<name> ref=0aa402e cc=<compiler> flags=<comma-separated-flags>
+# box2d-go conformance trace v1 kind=<function|scene> name=<name> ref=0aa402e cc=<compiler> flags=<comma-separated-flags>
 ```
 
 Tokens use one ASCII space as the separator. Lines end with LF, including on

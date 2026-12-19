@@ -1,6 +1,6 @@
 # Porting and audit map
 
-This is the contributor's map from Box2D v3.2.0 to `dbox2d`. It answers three
+This is the contributor's map from Box2D v3.2.0 to `box2d-go`. It answers three
 questions: where an upstream file lives in Go, how closely it was ported, and
 which differences are intentional.
 
@@ -46,7 +46,7 @@ the tolerances of `constants.h`, which content authoring needs. Everything
 else that the reference keeps under `src/` stays unexported here.
 
 The scalar has two owners: `scalar_float.go` is the default float32 mode, and
-`scalar_fixed.go` is the `dbox2d_fixed` Q32.32 mode. Both declare `Q`, `Vec2`
+`scalar_fixed.go` is the `box2d_fixed` Q32.32 mode. Both declare `Q`, `Vec2`
 and `Rot` and the constructors that build a scalar. Every other file calls those
 constructors; only the fixed SIMD lanes and the tests that read the raw format
 still import the fixed module. A second scalar mode is a second file under
@@ -113,8 +113,8 @@ instead shifts the result by one raw unit. Write `s.Neg().Mul(x)`.
 | `src/manifold.c` | `manifold.go` | T0/T1 | manifolds | 20 | Nine `FLT_EPSILON` sites become exact zero tests, one T2 entry each. The chain segment colliders landed with order 32. |
 | `src/contact.h`, `src/contact.c` | `contact.go` | T0 | manifolds | 21 | Contact bookkeeping and the collide dispatch table. The island and graph branches landed with orders 25 and 26. |
 | `src/table.h`, `src/table.c` | `table.go` | T0 | manifolds | 22 | Open-addressing set of contact pairs. |
-| `src/solver.h`, `src/solver.c` | `solver.go` | T0/T1/T2 | solver | 23 | Nine ordered stages, from prepare joints to store impulses. `makeSoft` landed with order 24. The integration tasks and the body finalize landed with order 16; the stage script with the per-color contact stages, the island split and the sleep tail landed with order 23; the stage blocks and the worker pool landed with D-016; the enlarged body bits and the broadphase refit landed with order 30; the continuous stage landed with order 32; the joint stages landed with order 33; see D-004 and D-006. Under `dbox2d_simd`, the stage table packs each color's contacts into lanes and pads to the lane width; see D-019. v3.2: the recycled contacts, the push and relax stages, deferred restitution with its own iterations, and the island split and merge of v3.2 landed in phase 5; the sleep tie break follows upstream. |
-| `src/contact_solver.h`, `src/contact_solver.c` | `contact_solver.go` | T0/T1/T2 | solver | 24 | The scalar stages landed and serve every color; see D-004 and D-006. The SIMD `Task` family landed under `dbox2d_simd` in both modes; see D-019 and D-020. v3.2: the stages of `src/contact_solver_wide.inl` (push, relax, Poisson restitution, on-demand normal velocity, hit-event bits per worker) landed in phase 5; see D-021. |
+| `src/solver.h`, `src/solver.c` | `solver.go` | T0/T1/T2 | solver | 23 | Nine ordered stages, from prepare joints to store impulses. `makeSoft` landed with order 24. The integration tasks and the body finalize landed with order 16; the stage script with the per-color contact stages, the island split and the sleep tail landed with order 23; the stage blocks and the worker pool landed with D-016; the enlarged body bits and the broadphase refit landed with order 30; the continuous stage landed with order 32; the joint stages landed with order 33; see D-004 and D-006. Under `box2d_simd`, the stage table packs each color's contacts into lanes and pads to the lane width; see D-019. v3.2: the recycled contacts, the push and relax stages, deferred restitution with its own iterations, and the island split and merge of v3.2 landed in phase 5; the sleep tie break follows upstream. |
+| `src/contact_solver.h`, `src/contact_solver.c` | `contact_solver.go` | T0/T1/T2 | solver | 24 | The scalar stages landed and serve every color; see D-004 and D-006. The SIMD `Task` family landed under `box2d_simd` in both modes; see D-019 and D-020. v3.2: the stages of `src/contact_solver_wide.inl` (push, relax, Poisson restitution, on-demand normal velocity, hit-event bits per worker) landed in phase 5; see D-021. |
 | `src/island.h`, `src/island.c` | `island.go` | T0 | solver | 25 | Island linking, merging and splitting landed; the wake calls and the sleep path landed when order 13 completed. The joint lists landed with order 33. v3.2: islands hold arrays of body, contact and joint links; merging runs when a constraint links two islands, and the split is a union-find over the links. |
 | `src/constraint_graph.h`, `src/constraint_graph.c` | `constraint_graph.go` | T0 | solver | 26 | Eleven colors plus the overflow color landed. The color schedule is the parallel contract. The joint functions landed with order 33. v3.2: 24 colors, dynamic pairs from color 0 and constraints with one dynamic body from the last color down; a kinematic body is colored like a static one. |
 | `src/bitset.h`, `src/bitset.c` | `bitset.go` | T0 | broadphase | 27 | Set, clear, test, grow and union landed. Backs the constraint graph and the contact state of the step. |
@@ -143,13 +143,13 @@ upstream counterpart; each one carries the tag that selects it.
 
 | Go | Tag | Notes |
 |---|---|---|
-| `scalar_fixed.go`, `scalar_float.go` | `dbox2d_fixed`, its negation | The scalar layer of each mode: `Q`, `Vec2`, `Rot`, the constructors, the contact grid types and the Q32 contact hooks. See D-017 and D-020. |
-| `pos_alias.go`, `pos_double.go`, `pos_fixed_double.go` | `!dbox2d_double \|\| dbox2d_fixed`, `dbox2d_double && !dbox2d_fixed`, `dbox2d_double && dbox2d_fixed` | The world position types of `b2Pos` and `b2WorldTransform` and every upstream conversion point (`b2SubPos`, `b2OffsetPos`, `b2TransformWorldPoint`, the outward-rounded AABB build). By default `Pos` and `WorldTransform` alias `Vec2` and `Transform`; under `dbox2d_double` (the `BOX2D_DOUBLE_PRECISION` mode) `Pos` is two `float64` and the rest of the engine stays `float32`. `IsDoublePrecision` reports the mode. Combining the tag with `dbox2d_fixed` is a compile error. |
-| `contact_solver_q32.go` | `dbox2d_fixed` | The contact stages over Q32.32 for the contacts outside the lane window. `go generate` derives it from `contact_solver.go` through `internal/q32gen` and `tools/q32gen`. See D-020. |
-| `contact_solver_simd.go` | `dbox2d_simd` | The SIMD `Task` family with its dispatch and its scratch layout. See D-019. v3.2: the wide stages of `src/contact_solver_wide.inl`; see D-021. |
-| `simd_off.go` | `!dbox2d_simd` | The scalar family behind the same hooks. |
-| `simd_lane_amd64.go`, `simd_lane_arm64.go`, `simd_lane_wasm.go`, `simd_lane_generic.go`, `simd_lane_float.go`, `simd_lane_float_archsimd.go`, `simd_lane_gather_generic.go` | `dbox2d_simd && !dbox2d_fixed` plus the target | The float lanes: one width and vector type per target, the shared lane algebra, and the body gather of each path. See D-019. |
-| `simd_lane_fixed.go` | `dbox2d_simd && dbox2d_fixed` | The fixed lanes and their body gather, over the fixed module. See D-019. |
+| `scalar_fixed.go`, `scalar_float.go` | `box2d_fixed`, its negation | The scalar layer of each mode: `Q`, `Vec2`, `Rot`, the constructors, the contact grid types and the Q32 contact hooks. See D-017 and D-020. |
+| `pos_alias.go`, `pos_double.go`, `pos_fixed_double.go` | `!box2d_double \|\| box2d_fixed`, `box2d_double && !box2d_fixed`, `box2d_double && box2d_fixed` | The world position types of `b2Pos` and `b2WorldTransform` and every upstream conversion point (`b2SubPos`, `b2OffsetPos`, `b2TransformWorldPoint`, the outward-rounded AABB build). By default `Pos` and `WorldTransform` alias `Vec2` and `Transform`; under `box2d_double` (the `BOX2D_DOUBLE_PRECISION` mode) `Pos` is two `float64` and the rest of the engine stays `float32`. `IsDoublePrecision` reports the mode. Combining the tag with `box2d_fixed` is a compile error. |
+| `contact_solver_q32.go` | `box2d_fixed` | The contact stages over Q32.32 for the contacts outside the lane window. `go generate` derives it from `contact_solver.go` through `internal/q32gen` and `tools/q32gen`. See D-020. |
+| `contact_solver_simd.go` | `box2d_simd` | The SIMD `Task` family with its dispatch and its scratch layout. See D-019. v3.2: the wide stages of `src/contact_solver_wide.inl`; see D-021. |
+| `simd_off.go` | `!box2d_simd` | The scalar family behind the same hooks. |
+| `simd_lane_amd64.go`, `simd_lane_arm64.go`, `simd_lane_wasm.go`, `simd_lane_generic.go`, `simd_lane_float.go`, `simd_lane_float_archsimd.go`, `simd_lane_gather_generic.go` | `box2d_simd && !box2d_fixed` plus the target | The float lanes: one width and vector type per target, the shared lane algebra, and the body gather of each path. See D-019. |
+| `simd_lane_fixed.go` | `box2d_simd && box2d_fixed` | The fixed lanes and their body gather, over the fixed module. See D-019. |
 | `executor.go`, `executor_wasm.go`, `executor_pool.go`, `spin_asm.go`, `spin_stub.go` | target | The worker pool and its spin wait; the reference leaves the task system to the caller. See D-016. |
 
 ## Conformance

@@ -13,7 +13,7 @@
 // one reference value that public API cannot express.
 package shared
 
-import . "github.com/dhannyell/dbox2d"
+import . "github.com/dhannyell/box2d-go"
 
 // Options carries values that scenes cannot express through the public API.
 type Options struct {

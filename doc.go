@@ -5,12 +5,12 @@
 // without drift.
 //
 // The package builds in two scalar modes. The default is float32. The build
-// tag dbox2d_fixed selects the Q32.32 fixed-point arithmetic of
+// tag box2d_fixed selects the Q32.32 fixed-point arithmetic of
 // github.com/dhannyell/fixed, with the same determinism promise; see the
 // README for the mode details and commands. ScalarMode reports the mode of a
 // build.
 //
-// The optional dbox2d_simd tag opts in to a SIMD contact solver in either
+// The optional box2d_simd tag opts in to a SIMD contact solver in either
 // mode. It produces the same result bits as the scalar solver.
 //
 // # Fidelity

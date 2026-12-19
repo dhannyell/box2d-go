@@ -3,7 +3,7 @@ package b2_test
 import (
 	"testing"
 
-	. "github.com/dhannyell/dbox2d"
+	. "github.com/dhannyell/box2d-go"
 )
 
 func rq(num, den int) Q { return QFromRatio(num, den) }

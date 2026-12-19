@@ -2,7 +2,7 @@
 
 package wasm
 
-import "github.com/dhannyell/dbox2d/samples"
+import "github.com/dhannyell/box2d-go/samples"
 
 // keyCodes maps a KeyboardEvent.code to the GLFW-numbered samples.Key the
 // rest of the module expects. Unmapped codes are ignored.

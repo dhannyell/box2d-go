@@ -5,7 +5,7 @@
 package samples
 
 import (
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 )
 
 // dynamicMoverDef configures a dynamicMover. It mirrors DynamicMoverDef.

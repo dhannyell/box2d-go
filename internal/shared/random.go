@@ -4,7 +4,7 @@
 
 package shared
 
-import . "github.com/dhannyell/dbox2d"
+import . "github.com/dhannyell/box2d-go"
 
 // RandLimit and RandSeed are RAND_LIMIT and RAND_SEED of shared/random.h.
 const RandLimit = 32767

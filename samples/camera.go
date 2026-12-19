@@ -5,7 +5,7 @@
 package samples
 
 import (
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 )
 
 // FromFloat64 and ToFloat64 are presentation helpers; the simulation never

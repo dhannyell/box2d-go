@@ -264,7 +264,7 @@ func allocateSiblingPair(tree *dynamicTree) int {
 // freePair corresponds to b2FreePair in src/dynamic_tree.c.
 func freePair(tree *dynamicTree, pair int) {
 	if pair&1 != 0 || pair < 2 || pair >= tree.nodeEnd {
-		panic("dbox2d: the freed tree pair is not allocated")
+		panic("box2d: the freed tree pair is not allocated")
 	}
 	tree.nodes[pair] = makeEmptyNode()
 	tree.nodes[pair+1] = makeEmptyNode()
@@ -279,7 +279,7 @@ func freePair(tree *dynamicTree, pair int) {
 func allocateProxy(tree *dynamicTree) int {
 	if tree.proxyFreeList == nullIndex {
 		if tree.proxyCount != len(tree.proxies) {
-			panic("dbox2d: the tree proxy free list is corrupt")
+			panic("box2d: the tree proxy free list is corrupt")
 		}
 
 		// A restored pool can have capacity one, so guarantee strict
@@ -304,7 +304,7 @@ func allocateProxy(tree *dynamicTree) int {
 func freeProxy(tree *dynamicTree, proxyId int) {
 	checkProxyId(tree, proxyId)
 	if tree.proxyCount <= 0 {
-		panic("dbox2d: the tree has no proxy to free")
+		panic("box2d: the tree has no proxy to free")
 	}
 	tree.proxies[proxyId].node = nullIndex
 	tree.proxies[proxyId].next = int32(tree.proxyFreeList)
@@ -315,7 +315,7 @@ func freeProxy(tree *dynamicTree, proxyId int) {
 // checkProxyId panics on an id outside the proxy pool.
 func checkProxyId(tree *dynamicTree, proxyId int) {
 	if proxyId < 0 || proxyId >= len(tree.proxies) {
-		panic("dbox2d: the proxy id is out of range")
+		panic("box2d: the proxy id is out of range")
 	}
 }
 
@@ -459,7 +459,7 @@ func findBestSibling(tree *dynamicTree, boxD AABB) int {
 
 		if lowerCost1.Eq(lowerCost2) && !leaf1 {
 			if !lowerCost1.Less(maxCost) || !lowerCost2.Less(maxCost) {
-				panic("dbox2d: the sibling search compares two unbounded costs")
+				panic("box2d: the sibling search compares two unbounded costs")
 			}
 
 			// No clear choice based on lower bound surface area. This can happen when both
@@ -511,7 +511,7 @@ func rotateNodes(tree *dynamicTree, iA int) {
 	nodes := tree.nodes
 	A := &nodes[iA]
 	if A.isLeaf() {
-		panic("dbox2d: the tree rotates a leaf")
+		panic("box2d: the tree rotates a leaf")
 	}
 
 	iB := A.leftChild()
@@ -631,7 +631,7 @@ func removeLeaf(tree *dynamicTree, proxyId int) {
 
 	leaf := int(tree.proxies[proxyId].node)
 	if leaf < 0 || leaf >= tree.nodeEnd || !nodes[leaf].isLeaf() || nodes[leaf].proxyId() != proxyId {
-		panic("dbox2d: the proxy is not a leaf of the tree")
+		panic("box2d: the proxy is not a leaf of the tree")
 	}
 
 	if leaf == rootNode {
@@ -657,10 +657,10 @@ func removeLeaf(tree *dynamicTree, proxyId int) {
 // checkTreeExtent panics on an invalid box or on a box wider than huge.
 func checkTreeExtent(aabb AABB) {
 	if !IsValidAABB(aabb) {
-		panic("dbox2d: the proxy box is not valid")
+		panic("box2d: the proxy box is not valid")
 	}
 	if !aabb.UpperBound.X.Sub(aabb.LowerBound.X).Less(Huge) || !aabb.UpperBound.Y.Sub(aabb.LowerBound.Y).Less(Huge) {
-		panic("dbox2d: the proxy box is wider than the huge range")
+		panic("box2d: the proxy box is wider than the huge range")
 	}
 }
 
@@ -668,7 +668,7 @@ func checkTreeExtent(aabb AABB) {
 // corresponds to b2CreateTreeProxyInternal in src/dynamic_tree.c.
 func (tree *dynamicTree) createProxyInternal(aabb AABB, categoryBits uint64, userData uint64, markMoved bool) int {
 	if !IsValidAABB(aabb) {
-		panic("dbox2d: the proxy box is not valid")
+		panic("box2d: the proxy box is not valid")
 	}
 
 	proxyId := allocateProxy(tree)
@@ -730,12 +730,12 @@ func (tree *dynamicTree) enlargeProxy(proxyId int, aabb AABB) {
 	index := int(tree.proxies[proxyId].node)
 	node := &nodes[index]
 	if !node.isLeaf() {
-		panic("dbox2d: the enlarged proxy is not a leaf")
+		panic("box2d: the enlarged proxy is not a leaf")
 	}
 
 	// Caller must ensure this
 	if AABBContains(node.aabb, aabb) {
-		panic("dbox2d: the enlarged box fits in the proxy box")
+		panic("box2d: the enlarged box fits in the proxy box")
 	}
 
 	node.aabb = aabb
@@ -828,7 +828,7 @@ func (tree *dynamicTree) getProxyBounds(proxyId int) AABB {
 	checkProxyId(tree, proxyId)
 	nodeIndex := int(tree.proxies[proxyId].node)
 	if nodeIndex < 0 || nodeIndex >= tree.nodeEnd {
-		panic("dbox2d: the proxy is free")
+		panic("box2d: the proxy is free")
 	}
 	return tree.nodes[nodeIndex].aabb
 }
@@ -848,7 +848,7 @@ func (tree *dynamicTree) needsRebuild() bool {
 func (tree *dynamicTree) validateSubtree(nodeIndex int, leafCount *int) int {
 	check := func(ok bool, what string) {
 		if !ok {
-			panic("dbox2d: tree validation: " + what)
+			panic("box2d: tree validation: " + what)
 		}
 	}
 
@@ -889,7 +889,7 @@ func (tree *dynamicTree) validateSubtree(nodeIndex int, leafCount *int) int {
 func (tree *dynamicTree) validate() {
 	check := func(ok bool, what string) {
 		if !ok {
-			panic("dbox2d: tree validation: " + what)
+			panic("box2d: tree validation: " + what)
 		}
 	}
 
@@ -935,7 +935,7 @@ func (tree *dynamicTree) validate() {
 func (tree *dynamicTree) validateNoMoved() {
 	for i := range tree.nodeEnd {
 		if tree.nodes[i].isMoved() {
-			panic("dbox2d: tree validation: a node is still marked moved")
+			panic("box2d: tree validation: a node is still marked moved")
 		}
 	}
 }
@@ -1030,7 +1030,7 @@ func (tree *dynamicTree) overlapAABBStack(stack *[treeStackSize]int, aabb AABB, 
 				}
 			} else {
 				if stackCount >= treeStackSize-1 {
-					panic("dbox2d: the tree query stack is full")
+					panic("box2d: the tree query stack is full")
 				}
 				stack[stackCount] = node.leftChild()
 				stackCount++
@@ -1151,7 +1151,7 @@ func (tree *dynamicTree) castRay(input *RayCastInput, maskBits uint64, callback 
 				}
 			} else {
 				if stackCount >= treeStackSize-1 {
-					panic("dbox2d: the tree ray cast stack is full")
+					panic("box2d: the tree ray cast stack is full")
 				}
 				stack[stackCount] = node.leftChild()
 				stackCount++
@@ -1277,7 +1277,7 @@ func (tree *dynamicTree) castBox(input *BoxCastInput, maskBits uint64, callback 
 				}
 			} else {
 				if stackCount >= treeStackSize-1 {
-					panic("dbox2d: the tree box cast stack is full")
+					panic("box2d: the tree box cast stack is full")
 				}
 				stack[stackCount] = node.leftChild()
 				stackCount++
@@ -1360,7 +1360,7 @@ func partitionMid(indices []int, centers []Vec2, count int) int {
 		}
 	}
 	if i1 != i2 {
-		panic("dbox2d: the median partition did not meet")
+		panic("box2d: the median partition did not meet")
 	}
 
 	if i1 > 0 && i1 < count {
@@ -1391,7 +1391,7 @@ type treePlane struct {
 // in src/dynamic_tree.c and runs only when treeHeuristic is one.
 func partitionSAH(indices []int, binIndices []int, boxes []AABB, count int) int {
 	if count <= 0 {
-		panic("dbox2d: the surface area partition needs a box")
+		panic("box2d: the surface area partition needs a box")
 	}
 
 	var bins [treeBinCount]treeBin
@@ -1506,7 +1506,7 @@ func partitionSAH(indices []int, binIndices []int, boxes []AABB, count int) int 
 		}
 	}
 	if i1 != i2 {
-		panic("dbox2d: the surface area partition did not meet")
+		panic("box2d: the surface area partition did not meet")
 	}
 
 	if i1 > 0 && i1 < count {
@@ -1550,7 +1550,7 @@ type copyItem struct {
 func bumpPair(tree *dynamicTree, parent int) int {
 	pair := tree.nodeEnd
 	if pair+2 > len(tree.nodes) {
-		panic("dbox2d: the tree rebuild overflows the node array")
+		panic("box2d: the tree rebuild overflows the node array")
 	}
 	tree.nodeEnd += 2
 	tree.parents[pair] = int32(parent)
@@ -1596,7 +1596,7 @@ func copySubtree(tree *dynamicTree, node treeNode, newIndex int) {
 		} else {
 			// Push the left child of the right sibling.
 			if stackCount >= treeStackSize {
-				panic("dbox2d: the tree copy stack is full")
+				panic("box2d: the tree copy stack is full")
 			}
 			stack[stackCount] = copyItem{oldPair: right.leftChild(), newIndex: newPair + 1}
 			stackCount++
@@ -1690,7 +1690,7 @@ func buildTree(tree *dynamicTree, leafCount int) {
 		}
 		count := endIndex - startIndex
 		if count <= 0 {
-			panic("dbox2d: the tree rebuild split is empty")
+			panic("box2d: the tree rebuild split is empty")
 		}
 
 		nodeIndex := item.pair + slot
@@ -1700,7 +1700,7 @@ func buildTree(tree *dynamicTree, leafCount int) {
 		}
 
 		if top >= treeStackSize-1 {
-			panic("dbox2d: the tree rebuild stack is full")
+			panic("box2d: the tree rebuild stack is full")
 		}
 
 		top += 1
@@ -1784,7 +1784,7 @@ func (tree *dynamicTree) rebuild(fullBuild bool) int {
 			node := nodes[pair+i]
 			if !node.isLeaf() && (fullBuild || node.isMoved()) {
 				if stackCount >= treeStackSize {
-					panic("dbox2d: the tree rebuild stack is full")
+					panic("box2d: the tree rebuild stack is full")
 				}
 				stack[stackCount] = node.leftChild()
 				stackCount++
@@ -1797,7 +1797,7 @@ func (tree *dynamicTree) rebuild(fullBuild bool) int {
 	}
 
 	if leafCount <= 0 || leafCount > proxyCount {
-		panic("dbox2d: the tree rebuild gathered a bad leaf count")
+		panic("box2d: the tree rebuild gathered a bad leaf count")
 	}
 
 	buildTree(tree, leafCount)
@@ -1826,7 +1826,7 @@ func (tree *dynamicTree) markProxyMovedSerial(proxyId int) {
 
 	index := int(tree.proxies[proxyId].node)
 	if index < 0 || index >= tree.nodeEnd || !nodes[index].isLeaf() {
-		panic("dbox2d: the marked proxy is not a leaf")
+		panic("box2d: the marked proxy is not a leaf")
 	}
 
 	for index != nullIndex {
@@ -1900,7 +1900,7 @@ func (tree *dynamicTree) clearMoved() {
 					// Bad stuff will happen if the moved flags don't get
 					// cleared.
 					if stackCount >= treeStackSize {
-						panic("dbox2d: the tree clear stack is full")
+						panic("box2d: the tree clear stack is full")
 					}
 					stack[stackCount] = node.leftChild()
 					stackCount++
@@ -1942,7 +1942,7 @@ func (tree *dynamicTree) gatherMovedProxies(proxyIds []int) []int {
 				proxyIds = append(proxyIds, node.proxyId())
 			} else {
 				if stackCount >= treeStackSize {
-					panic("dbox2d: the tree gather stack is full")
+					panic("box2d: the tree gather stack is full")
 				}
 				stack[stackCount] = node.leftChild()
 				stackCount++
@@ -1991,7 +1991,7 @@ func refitSubtree(nodes []treeNode, rootIndex int) {
 		}
 
 		if stackCount+3 > treeStackSize {
-			panic("dbox2d: the tree refit stack is full")
+			panic("box2d: the tree refit stack is full")
 		}
 		pair := node.leftChild()
 		push(^item)
@@ -2177,7 +2177,7 @@ func (t *DynamicTree) GetProxyBounds(proxyId int) AABB {
 }
 
 // Validate checks the tree. Like the reference, it does nothing unless
-// the build enables validation (-tags dbox2d_validate). It corresponds to
+// the build enables validation (-tags box2d_validate). It corresponds to
 // b2DynamicTree_Validate.
 func (t *DynamicTree) Validate() {
 	validateTreeDebug(&t.tree)

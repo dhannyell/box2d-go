@@ -1,4 +1,4 @@
-//go:build dbox2d_simd
+//go:build box2d_simd
 
 package b2
 
@@ -125,7 +125,7 @@ func prepareContactsTaskWide(startIndex, endIndex int, context *stepContext) {
 			manifold := &contact.manifold
 			pointCount := manifold.PointCount
 			if pointCount <= 0 || pointCount > 2 {
-				panic("dbox2d: the manifold point count is out of range")
+				panic("box2d: the manifold point count is out of range")
 			}
 
 			indexA := contact.bodySimIndexA
@@ -846,7 +846,7 @@ func (s *wideScratch) allocateContactConstraints(w *world, context *stepContext,
 		realContactCount += contactCount
 	}
 	if realContactCount != activeContactCount {
-		panic("dbox2d: the active contact count is inconsistent")
+		panic("box2d: the active contact count is inconsistent")
 	}
 
 	// The padded list lives apart from w.contactPointers, which the color
@@ -876,7 +876,7 @@ func (s *wideScratch) allocateContactConstraints(w *world, context *stepContext,
 		wideBase += colorWideCount
 	}
 	if wideBase != wideCount {
-		panic("dbox2d: the wide contact layout is incomplete")
+		panic("box2d: the wide contact layout is incomplete")
 	}
 	if wideCount > 0 {
 		wideContactAllocations.Add(1)

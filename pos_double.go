@@ -1,11 +1,11 @@
-//go:build dbox2d_double && !dbox2d_fixed
+//go:build box2d_double && !box2d_fixed
 
 package b2
 
 import "math"
 
 // Pos is a world position in double precision, so coordinates stay accurate
-// far from the origin. It is a distinct type; the dbox2d_double tag mirrors
+// far from the origin. It is a distinct type; the box2d_double tag mirrors
 // BOX2D_DOUBLE_PRECISION. It corresponds to b2Pos in
 // include/box2d/math_types.h.
 type Pos struct {
@@ -25,7 +25,7 @@ type WorldTransform struct {
 const hugeMeters = 100000 * 1000
 
 // IsDoublePrecision reports whether the library was built with the
-// dbox2d_double tag. It corresponds to b2IsDoublePrecision.
+// box2d_double tag. It corresponds to b2IsDoublePrecision.
 func IsDoublePrecision() bool { return true }
 
 // PosZero returns the origin. It corresponds to b2Pos_zero.
@@ -232,7 +232,7 @@ type WorldCastOutput struct {
 }
 
 // checksumPos folds a world position into the state checksum, by the bits of
-// its two doubles. Under the dbox2d_double tag the checksum of a world is not
+// its two doubles. Under the box2d_double tag the checksum of a world is not
 // comparable to the checksum of the same world without the tag.
 func checksumPos(h uint64, p Pos) uint64 {
 	h = fnvFold(h, math.Float64bits(p.X))

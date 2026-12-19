@@ -1,11 +1,11 @@
 # samples
 
-The `dbox2d` sample gallery: the Box2D v3.2.0 scenes running in a native
+The `box2d-go` sample gallery: the Box2D v3.2.0 scenes running in a native
 window or in the browser through WebGPU.
 
-[![Open the live demo](web/tumbler.png)](https://dhannyell.github.io/dbox2d/)
+[![Open the live demo](web/tumbler.png)](https://dhannyell.github.io/box2d-go/)
 
-[Live demo: float mode](https://dhannyell.github.io/dbox2d/) · [fixed mode](https://dhannyell.github.io/dbox2d/?mode=fixed)
+[Live demo: float mode](https://dhannyell.github.io/box2d-go/) · [fixed mode](https://dhannyell.github.io/box2d-go/?mode=fixed)
 
 The default browser build uses `float32`; `?mode=fixed` loads Q32.32 fixed
 point. The browser host runs on one worker because of Go WebAssembly limits.
@@ -21,14 +21,14 @@ or D3D12.
 
 ```bash
 cd samples && go run ./cmd/native
-cd samples && go run -tags dbox2d_fixed ./cmd/native
+cd samples && go run -tags box2d_fixed ./cmd/native
 ```
 
-Use `-tags dbox2d_fixed` to run the fixed-point build:
+Use `-tags box2d_fixed` to run the fixed-point build:
 
 ```bash
 cd samples && go test ./...
-cd samples && go test -tags dbox2d_fixed ./...
+cd samples && go test -tags box2d_fixed ./...
 ```
 
 ## Browser host
@@ -39,7 +39,7 @@ sends `.wasm` with the right content type; any other static server works.
 
 ```bash
 cd samples && CGO_ENABLED=0 GOOS=js GOARCH=wasm go build -o web/app.wasm ./cmd/web
-cd samples && CGO_ENABLED=0 GOOS=js GOARCH=wasm go build -tags dbox2d_fixed -o web/app-fixed.wasm ./cmd/web
+cd samples && CGO_ENABLED=0 GOOS=js GOARCH=wasm go build -tags box2d_fixed -o web/app-fixed.wasm ./cmd/web
 ```
 
 The page loads `app.wasm` by default and `app-fixed.wasm` with `?mode=fixed`.
@@ -65,7 +65,7 @@ $env:CGO_ENABLED = "0"
 $env:GOOS = "js"
 $env:GOARCH = "wasm"
 go build -trimpath -ldflags='-s -w -X main.compiler=go' -o web/probe-go-fixed.wasm ./cmd/probe
-go build -trimpath -tags dbox2d_float -ldflags='-s -w -X main.compiler=go' -o web/probe-go-float.wasm ./cmd/probe
+go build -trimpath -tags box2d_float -ldflags='-s -w -X main.compiler=go' -o web/probe-go-float.wasm ./cmd/probe
 Copy-Item "$(go env GOROOT)\lib\wasm\wasm_exec.js" web\wasm_exec-go.js
 ```
 
@@ -77,7 +77,7 @@ $env:CGO_ENABLED = "0"
 $env:GOOS = "js"
 $env:GOARCH = "wasm"
 tinygo build -target=wasm -scheduler=asyncify -opt=2 -no-debug -tags fixed_nosatcounter -ldflags='-X main.compiler=tinygo' -o web/probe-tinygo-fixed.wasm ./cmd/probe
-tinygo build -target=wasm -scheduler=asyncify -opt=2 -no-debug -tags dbox2d_float -ldflags='-X main.compiler=tinygo' -o web/probe-tinygo-float.wasm ./cmd/probe
+tinygo build -target=wasm -scheduler=asyncify -opt=2 -no-debug -tags box2d_float -ldflags='-X main.compiler=tinygo' -o web/probe-tinygo-float.wasm ./cmd/probe
 $tinyRoot = tinygo env TINYGOROOT
 Copy-Item "$tinyRoot\targets\wasm_exec.js" web\wasm_exec-tinygo.js
 ```
@@ -143,8 +143,8 @@ func init() {
 ```
 
 The port keeps the reference conventions with three changes. Every
-simulation value is a `dbox2d.Q`; write constants with
-`dbox2d.QMustParse("0.35")` or `dbox2d.QFromRatio(1, 8)`. Every angle is a
+simulation value is a `b2.Q`; write constants with
+`b2.QMustParse("0.35")` or `b2.QFromRatio(1, 8)`. Every angle is a
 turn, not a radian: `π/2` is `1/4`; a motor speed in rad/s goes through
 `radiansToTurns`. GUI sliders hold a `float64` and convert with
 `FromFloat64` when the value enters the world.

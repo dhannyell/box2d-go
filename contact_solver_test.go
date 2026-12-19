@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/dhannyell/dbox2d/internal/q32gen"
+	"github.com/dhannyell/box2d-go/internal/q32gen"
 )
 
 // TestQ32ContactSolverIsFresh keeps contact_solver_q32.go in step with

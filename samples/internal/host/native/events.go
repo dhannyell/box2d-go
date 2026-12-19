@@ -5,8 +5,8 @@ package native
 import (
 	"github.com/go-gl/glfw/v3.4/glfw"
 
-	"github.com/dhannyell/dbox2d/samples"
-	"github.com/dhannyell/dbox2d/samples/internal/app"
+	"github.com/dhannyell/box2d-go/samples"
+	"github.com/dhannyell/box2d-go/samples/internal/app"
 )
 
 // wheelStep is one GLFW notch expressed in browser wheel pixels, the unit

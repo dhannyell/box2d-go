@@ -1,6 +1,6 @@
 # Known differences from Box2D
 
-`dbox2d` follows the Box2D v3.2.0 formulation by default. This ledger lists
+`box2d-go` follows the Box2D v3.2.0 formulation by default. This ledger lists
 the places where Go, fixed-point arithmetic, or deterministic execution
 requires a different implementation.
 
@@ -209,7 +209,7 @@ Numbering is sequential from `D-001` and never reused.
 - Retired: Box2D v3.2.0 radix-sorts every new pair by its shape pair key
   before it creates the contacts, so the reference order no longer depends on
   the tree topology. The port follows that order and the
-  `dbox2d_upstream_pairs` tag is gone. Up to v1.0.0 the port sorted the pairs
+  `box2d_upstream_pairs` tag is gone. Up to v1.0.0 the port sorted the pairs
   of each moved proxy by `(shapeIdA, shapeIdB)` while the reference followed
   the tree walk.
 - Test: `TestBroadPhasePairsAreSortedByShapeId` and
@@ -289,8 +289,8 @@ Numbering is sequential from `D-001` and never reused.
   The generator uses the pinned reference without SIMD or FMA. Float function
   traces are exact except for the documented `make_rot` budget; fixed traces
   use absolute budgets. Float scene traces match bit for bit through every
-  step, in the default build and under `dbox2d_simd`; up to v1.0.0 they
-  needed the retired `dbox2d_upstream_pairs` tag (D-013). The `spinner`
+  step, in the default build and under `box2d_simd`; up to v1.0.0 they
+  needed the retired `box2d_upstream_pairs` tag (D-013). The `spinner`
   motor torque is `FLT_MAX` in the reference and half of `QMaxValue` in the
   port, a bound that never binds in either (D-009). Fixed scene traces use
   fixed-mode budgets and saturation gates. The traces also caught two port
@@ -307,7 +307,7 @@ Numbering is sequential from `D-001` and never reused.
 - Tier: T2
 - Reason: the reference selects SIMD lanes at compile time; colors rarely
   contain a multiple of the lane width, and the port needs one scalar oracle.
-- Behaviour: `dbox2d_simd` adds a padded lane path beside the scalar path.
+- Behaviour: `box2d_simd` adds a padded lane path beside the scalar path.
   It runs the push, relax and Poisson restitution stages of
   `src/contact_solver_wide.inl`, one lane per constraint in the order of the
   scalar colored stages, which skip work per group of four lanes.
@@ -355,7 +355,7 @@ Numbering is sequential from `D-001` and never reused.
 - Tier: T2
 - Reason: a Q32.32 scalar does not fit the 4 bytes that the upstream format
   gives a float, and widening it keeps every bit of state.
-- Behaviour: under `dbox2d_fixed` every `Q` is 8 raw bytes, and the layout
+- Behaviour: under `box2d_fixed` every `Q` is 8 raw bytes, and the layout
   hash mixes the scalar size, the snapshot flag 0x4 and a recording header
   `reserved2` of 0x00584651. Upstream tools refuse these files by hash; float
   and double builds read and write the upstream bytes unchanged.

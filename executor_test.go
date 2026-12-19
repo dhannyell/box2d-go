@@ -453,7 +453,7 @@ func TestWorkerPanicReachesTheCaller(t *testing.T) {
 		worldId.Step(dt, 4)
 		return nil
 	}()
-	if s, _ := next.(string); s != "dbox2d: the world is locked" {
+	if s, _ := next.(string); s != "box2d: the world is locked" {
 		t.Fatalf("second Step: got %v, want the locked panic", next)
 	}
 }

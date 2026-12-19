@@ -211,14 +211,14 @@ var worlds [maxWorlds]world
 // getWorldFromId returns the world of an id. It panics on a stale id.
 func getWorldFromId(id WorldId) *world {
 	if id.index1 < 1 || maxWorlds < id.index1 {
-		panic("dbox2d: the WorldId index is out of range")
+		panic("box2d: the WorldId index is out of range")
 	}
 	w := &worlds[id.index1-1]
 	if id.index1 != w.worldId+1 {
-		panic("dbox2d: the world is not allocated")
+		panic("box2d: the world is not allocated")
 	}
 	if id.generation != w.generation {
-		panic("dbox2d: the WorldId is stale")
+		panic("box2d: the WorldId is stale")
 	}
 	return w
 }
@@ -226,11 +226,11 @@ func getWorldFromId(id WorldId) *world {
 // getWorld returns the world at a raw index. It panics on a freed slot.
 func getWorld(index uint16) *world {
 	if index >= maxWorlds {
-		panic("dbox2d: the world index is out of range")
+		panic("box2d: the world index is out of range")
 	}
 	w := &worlds[index]
 	if w.worldId != index {
-		panic("dbox2d: the world is not allocated")
+		panic("box2d: the world is not allocated")
 	}
 	return w
 }
@@ -240,7 +240,7 @@ func getWorld(index uint16) *world {
 func getWorldLocked(index uint16) *world {
 	w := getWorld(index)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	return w
 }
@@ -284,19 +284,19 @@ func CreateWorld(def *WorldDef) WorldId {
 	// static set
 	w.solverSets = append(w.solverSets, solverSet{setIndex: w.solverSetIdPool.allocId()})
 	if w.solverSets[staticSet].setIndex != staticSet {
-		panic("dbox2d: the static set index is wrong")
+		panic("box2d: the static set index is wrong")
 	}
 
 	// disabled set
 	w.solverSets = append(w.solverSets, solverSet{setIndex: w.solverSetIdPool.allocId()})
 	if w.solverSets[disabledSet].setIndex != disabledSet {
-		panic("dbox2d: the disabled set index is wrong")
+		panic("box2d: the disabled set index is wrong")
 	}
 
 	// awake set
 	w.solverSets = append(w.solverSets, solverSet{setIndex: w.solverSetIdPool.allocId()})
 	if w.solverSets[awakeSet].setIndex != awakeSet {
-		panic("dbox2d: the awake set index is wrong")
+		panic("box2d: the awake set index is wrong")
 	}
 
 	w.shapeIdPool = createIdPool()
@@ -449,7 +449,7 @@ func (id BodyId) IsValid() bool {
 	}
 
 	if b.localIndex == nullIndex {
-		panic("dbox2d: a live body has no local index")
+		panic("box2d: a live body has no local index")
 	}
 
 	if b.generation != id.generation {
@@ -484,7 +484,7 @@ func (id ShapeId) IsValid() bool {
 	}
 
 	if s.id != shapeId {
-		panic("dbox2d: the shape id does not match its slot")
+		panic("box2d: the shape id does not match its slot")
 	}
 
 	return id.generation == s.generation
@@ -494,24 +494,24 @@ func (id ShapeId) IsValid() bool {
 // this check when B2_VALIDATE is set.
 //
 // Tests call it directly. Runtime mutation paths use validateSolverSetsDebug,
-// which is gated by dbox2d_validate because the validation walks every body,
+// which is gated by box2d_validate because the validation walks every body,
 // joint, and contact and can be expensive when called repeatedly.
 func validateSolverSets(w *world) {
 	if w.bodyIdPool.idCapacity() != len(w.bodies) {
-		panic("dbox2d: the body pool and the body array disagree")
+		panic("box2d: the body pool and the body array disagree")
 	}
 	if w.solverSetIdPool.idCapacity() != len(w.solverSets) {
-		panic("dbox2d: the set pool and the set array disagree")
+		panic("box2d: the set pool and the set array disagree")
 	}
 	if w.islandIdPool.idCapacity() != len(w.islands) {
-		panic("dbox2d: the island pool and the island array disagree")
+		panic("box2d: the island pool and the island array disagree")
 	}
 
 	if w.contactIdPool.idCapacity() != len(w.contacts) {
-		panic("dbox2d: the contact pool and the contact array disagree")
+		panic("box2d: the contact pool and the contact array disagree")
 	}
 	if w.jointIdPool.idCapacity() != len(w.joints) {
-		panic("dbox2d: the joint pool and the joint array disagree")
+		panic("box2d: the joint pool and the joint array disagree")
 	}
 
 	activeSetCount := 0
@@ -529,22 +529,22 @@ func validateSolverSets(w *world) {
 			switch setIndex {
 			case staticSet:
 				if len(set.contactSims) != 0 || len(set.islandSims) != 0 || len(set.bodyStates) != 0 {
-					panic("dbox2d: the static set holds contacts, islands or states")
+					panic("box2d: the static set holds contacts, islands or states")
 				}
 			case awakeSet:
 				if len(set.bodySims) != len(set.bodyStates) {
-					panic("dbox2d: the awake sims and states differ in length")
+					panic("box2d: the awake sims and states differ in length")
 				}
 				if len(set.jointSims) != 0 {
-					panic("dbox2d: the awake set holds joints outside the graph")
+					panic("box2d: the awake set holds joints outside the graph")
 				}
 			case disabledSet:
 				if len(set.islandSims) != 0 || len(set.bodyStates) != 0 {
-					panic("dbox2d: the disabled set holds islands or states")
+					panic("box2d: the disabled set holds islands or states")
 				}
 			default:
 				if len(set.bodyStates) != 0 {
-					panic("dbox2d: only the awake set holds body states")
+					panic("box2d: only the awake set holds body states")
 				}
 			}
 
@@ -555,15 +555,15 @@ func validateSolverSets(w *world) {
 
 				bodyId := sim.bodyId
 				if bodyId < 0 || bodyId >= len(w.bodies) {
-					panic("dbox2d: a sim points outside the body array")
+					panic("box2d: a sim points outside the body array")
 				}
 				b := &w.bodies[bodyId]
 				if b.setIndex != setIndex || b.localIndex != i {
-					panic("dbox2d: a body does not point back at its sim")
+					panic("box2d: a body does not point back at its sim")
 				}
 
 				if setIndex == disabledSet && b.headContactKey != nullIndex {
-					panic("dbox2d: a disabled body has contacts")
+					panic("box2d: a disabled body has contacts")
 				}
 
 				// Validate body shapes
@@ -572,10 +572,10 @@ func validateSolverSets(w *world) {
 				for shapeId != nullIndex {
 					s := &w.shapes[shapeId]
 					if s.id != shapeId {
-						panic("dbox2d: the shape id does not match its slot")
+						panic("box2d: the shape id does not match its slot")
 					}
 					if s.prevShapeId != prevShapeId {
-						panic("dbox2d: the shape list is not doubly linked")
+						panic("box2d: the shape list is not doubly linked")
 					}
 
 					prevShapeId = shapeId
@@ -590,10 +590,10 @@ func validateSolverSets(w *world) {
 
 					c := &w.contacts[contactId]
 					if c.setIndex == staticSet {
-						panic("dbox2d: a contact is in the static set")
+						panic("box2d: a contact is in the static set")
 					}
 					if c.edges[0].bodyId != bodyId && c.edges[1].bodyId != bodyId {
-						panic("dbox2d: a contact on the body list does not touch the body")
+						panic("box2d: a contact on the body list does not touch the body")
 					}
 					contactKey = c.edges[edgeIndex].nextKey
 				}
@@ -613,32 +613,32 @@ func validateSolverSets(w *world) {
 					switch {
 					case setIndex == disabledSet || otherBody.setIndex == disabledSet:
 						if j.setIndex != disabledSet {
-							panic("dbox2d: a joint of a disabled body is not disabled")
+							panic("box2d: a joint of a disabled body is not disabled")
 						}
 					case setIndex == staticSet && otherBody.setIndex == staticSet:
 						if j.setIndex != staticSet {
-							panic("dbox2d: a joint of two static bodies is not static")
+							panic("box2d: a joint of two static bodies is not static")
 						}
 					case b.bodyType != DynamicBody && otherBody.bodyType != DynamicBody:
 						if j.setIndex != staticSet {
-							panic("dbox2d: a joint of two non-dynamic bodies is not static")
+							panic("box2d: a joint of two non-dynamic bodies is not static")
 						}
 					case setIndex == awakeSet:
 						if j.setIndex != awakeSet {
-							panic("dbox2d: a joint of an awake body is not awake")
+							panic("box2d: a joint of an awake body is not awake")
 						}
 					case setIndex >= firstSleepingSet:
 						if j.setIndex != setIndex {
-							panic("dbox2d: a joint of a sleeping body is in another set")
+							panic("box2d: a joint of a sleeping body is in another set")
 						}
 					}
 
 					js := getJointSim(w, j)
 					if js.jointId != jointId {
-						panic("dbox2d: a joint sim does not point back at its joint")
+						panic("box2d: a joint sim does not point back at its joint")
 					}
 					if js.bodyIdA != j.edges[0].bodyId || js.bodyIdB != j.edges[1].bodyId {
-						panic("dbox2d: a joint sim and its joint differ in bodies")
+						panic("box2d: a joint sim and its joint differ in bodies")
 					}
 
 					jointKey = j.edges[edgeIndex].nextKey
@@ -654,11 +654,11 @@ func validateSolverSets(w *world) {
 					// contact should be non-touching if awake
 					// or it could be this contact hasn't been transferred yet
 					if cs.manifold.PointCount != 0 && cs.simFlags&simStartedTouching == 0 {
-						panic("dbox2d: a touching contact is outside the graph")
+						panic("box2d: a touching contact is outside the graph")
 					}
 				}
 				if c.setIndex != setIndex || c.colorIndex != nullIndex || c.localIndex != i {
-					panic("dbox2d: a contact does not point back at its sim")
+					panic("box2d: a contact does not point back at its sim")
 				}
 			}
 
@@ -668,7 +668,7 @@ func validateSolverSets(w *world) {
 				js := &set.jointSims[i]
 				j := &w.joints[js.jointId]
 				if j.setIndex != setIndex || j.colorIndex != nullIndex || j.localIndex != i {
-					panic("dbox2d: a joint does not point back at its sim")
+					panic("box2d: a joint does not point back at its sim")
 				}
 			}
 
@@ -677,30 +677,30 @@ func validateSolverSets(w *world) {
 			for i := range set.islandSims {
 				islandId := set.islandSims[i].islandId
 				if islandId < 0 || islandId >= len(w.islands) {
-					panic("dbox2d: an island sim points outside the island array")
+					panic("box2d: an island sim points outside the island array")
 				}
 				isl := &w.islands[islandId]
 				if isl.setIndex != setIndex || isl.localIndex != i {
-					panic("dbox2d: an island does not point back at its sim")
+					panic("box2d: an island does not point back at its sim")
 				}
 			}
 		} else {
 			if len(set.bodySims) != 0 || len(set.contactSims) != 0 || len(set.islandSims) != 0 || len(set.bodyStates) != 0 || len(set.jointSims) != 0 {
-				panic("dbox2d: an unused set is not empty")
+				panic("box2d: an unused set is not empty")
 			}
 		}
 	}
 
 	if activeSetCount != w.solverSetIdPool.idCount() {
-		panic("dbox2d: the live set count and the set pool disagree")
+		panic("box2d: the live set count and the set pool disagree")
 	}
 
 	if totalBodyCount != w.bodyIdPool.idCount() {
-		panic("dbox2d: the body count and the body pool disagree")
+		panic("box2d: the body count and the body pool disagree")
 	}
 
 	if totalIslandCount != w.islandIdPool.idCount() {
-		panic("dbox2d: the island count and the island pool disagree")
+		panic("box2d: the island count and the island pool disagree")
 	}
 
 	// Validate constraint graph
@@ -712,10 +712,10 @@ func validateSolverSets(w *world) {
 			c := &w.contacts[cs.contactId]
 			// contact should be touching in the constraint graph or awaiting transfer to non-touching
 			if cs.manifold.PointCount <= 0 && cs.simFlags&(simStoppedTouching|simDisjoint) == 0 {
-				panic("dbox2d: a non-touching contact is in the graph")
+				panic("box2d: a non-touching contact is in the graph")
 			}
 			if c.setIndex != awakeSet || c.colorIndex != colorIndex || c.localIndex != i {
-				panic("dbox2d: a graph contact does not point back at its sim")
+				panic("box2d: a graph contact does not point back at its sim")
 			}
 
 			bodyIdA := c.edges[0].bodyId
@@ -725,10 +725,10 @@ func validateSolverSets(w *world) {
 				bodyA := &w.bodies[bodyIdA]
 				bodyB := &w.bodies[bodyIdB]
 				if color.bodySet.getBit(bodyIdA) != (bodyA.bodyType == DynamicBody) {
-					panic("dbox2d: the color bit of body A is wrong")
+					panic("box2d: the color bit of body A is wrong")
 				}
 				if color.bodySet.getBit(bodyIdB) != (bodyB.bodyType == DynamicBody) {
-					panic("dbox2d: the color bit of body B is wrong")
+					panic("box2d: the color bit of body B is wrong")
 				}
 			}
 		}
@@ -738,7 +738,7 @@ func validateSolverSets(w *world) {
 			js := &color.jointSims[i]
 			j := &w.joints[js.jointId]
 			if j.setIndex != awakeSet || j.colorIndex != colorIndex || j.localIndex != i {
-				panic("dbox2d: a graph joint does not point back at its sim")
+				panic("box2d: a graph joint does not point back at its sim")
 			}
 
 			bodyIdA := j.edges[0].bodyId
@@ -748,24 +748,24 @@ func validateSolverSets(w *world) {
 				bodyA := &w.bodies[bodyIdA]
 				bodyB := &w.bodies[bodyIdB]
 				if color.bodySet.getBit(bodyIdA) != (bodyA.bodyType == DynamicBody) {
-					panic("dbox2d: the color bit of joint body A is wrong")
+					panic("box2d: the color bit of joint body A is wrong")
 				}
 				if color.bodySet.getBit(bodyIdB) != (bodyB.bodyType == DynamicBody) {
-					panic("dbox2d: the color bit of joint body B is wrong")
+					panic("box2d: the color bit of joint body B is wrong")
 				}
 			}
 		}
 	}
 
 	if totalContactCount != w.contactIdPool.idCount() {
-		panic("dbox2d: the contact count and the contact pool disagree")
+		panic("box2d: the contact count and the contact pool disagree")
 	}
 	if totalContactCount != w.broadPhase.pairSet.count {
-		panic("dbox2d: the contact count and the pair set disagree")
+		panic("box2d: the contact count and the pair set disagree")
 	}
 
 	if totalJointCount != w.jointIdPool.idCount() {
-		panic("dbox2d: the joint count and the joint pool disagree")
+		panic("box2d: the joint count and the joint pool disagree")
 	}
 }
 
@@ -807,7 +807,7 @@ func (worldId WorldId) IsSleepingEnabled() bool { return getWorldFromId(worldId)
 func (worldId WorldId) EnableContinuous(flag bool) {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opWorldEnableContinuous, worldId, flag)
@@ -824,7 +824,7 @@ func (worldId WorldId) IsContinuousEnabled() bool { return getWorldFromId(worldI
 func (worldId WorldId) SetRestitutionThreshold(value Q) {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opWorldSetRestitutionThreshold, worldId, value)
@@ -843,7 +843,7 @@ func (worldId WorldId) GetRestitutionThreshold() Q {
 func (worldId WorldId) SetHitEventThreshold(value Q) {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opWorldSetHitEventThreshold, worldId, value)
@@ -870,7 +870,7 @@ func (worldId WorldId) SetGravity(gravity Vec2) {
 func (worldId WorldId) SetContactTuning(hertz, dampingRatio, pushSpeed Q) {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opWorldSetContactTuning, worldId, hertz, dampingRatio, pushSpeed)
@@ -894,7 +894,7 @@ func (worldId WorldId) GetContactTuning() (hertz, dampingRatio, pushSpeed Q) {
 func (worldId WorldId) SetRestitutionIterations(iterations int) {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opWorldSetRestitutionIterations, worldId, iterations)
@@ -914,7 +914,7 @@ func (worldId WorldId) GetRestitutionIterations() int {
 func (worldId WorldId) EnableRestitutionPropagation(flag bool) {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opWorldEnableRestitutionPropagation, worldId, flag)
@@ -935,7 +935,7 @@ func (worldId WorldId) IsRestitutionPropagationEnabled() bool {
 func (worldId WorldId) SetContactRecycleDistance(recycleDistance Q) {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opWorldSetContactRecycleDistance, worldId, recycleDistance)
@@ -953,11 +953,11 @@ func (worldId WorldId) GetContactRecycleDistance() Q {
 // corresponds to b2World_SetMaxLinearSpeed in src/physics_world.c.
 func (worldId WorldId) SetMaxLinearSpeed(maximumLinearSpeed Q) {
 	if !IsValidQ(maximumLinearSpeed) || !QZero().Less(maximumLinearSpeed) {
-		panic("dbox2d: SetMaxLinearSpeed needs a positive speed")
+		panic("box2d: SetMaxLinearSpeed needs a positive speed")
 	}
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opWorldSetMaxLinearSpeed, worldId, maximumLinearSpeed)
@@ -975,7 +975,7 @@ func (worldId WorldId) GetMaxLinearSpeed() Q { return getWorldFromId(worldId).ma
 func (worldId WorldId) GetBounds() AABB {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	bounds, _ := computeWorldBounds(w)
 	return bounds
@@ -1008,7 +1008,7 @@ func computeWorldBounds(w *world) (AABB, bool) {
 func (worldId WorldId) EnableWarmStarting(flag bool) {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opWorldEnableWarmStarting, worldId, flag)
@@ -1141,7 +1141,7 @@ func (worldId WorldId) GetUserData() any { return getWorldFromId(worldId).userDa
 func (worldId WorldId) SetFrictionCallback(callback FrictionCallback) {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if callback == nil {
 		callback = defaultFrictionCallback
@@ -1154,7 +1154,7 @@ func (worldId WorldId) SetFrictionCallback(callback FrictionCallback) {
 func (worldId WorldId) SetRestitutionCallback(callback RestitutionCallback) {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if callback == nil {
 		callback = defaultRestitutionCallback
@@ -1168,7 +1168,7 @@ func (worldId WorldId) SetRestitutionCallback(callback RestitutionCallback) {
 func (worldId WorldId) SetCustomFilterCallback(fcn CustomFilterFcn) {
 	w := getWorldFromId(worldId)
 	if fcn != nil && w.recording != nil {
-		panic("dbox2d: a custom filter callback is not supported while recording")
+		panic("box2d: a custom filter callback is not supported while recording")
 	}
 	w.customFilterFcn = fcn
 }
@@ -1180,7 +1180,7 @@ func (worldId WorldId) SetCustomFilterCallback(fcn CustomFilterFcn) {
 func (worldId WorldId) SetPreSolveCallback(preSolveFcn PreSolveFcn, preContinuousFcn PreContinuousFcn) {
 	w := getWorldFromId(worldId)
 	if (preSolveFcn != nil || preContinuousFcn != nil) && w.recording != nil {
-		panic("dbox2d: a pre-solve callback is not supported while recording")
+		panic("box2d: a pre-solve callback is not supported while recording")
 	}
 	w.preSolveFcn = preSolveFcn
 	w.preContinuousFcn = preContinuousFcn
@@ -1191,7 +1191,7 @@ func (worldId WorldId) SetPreSolveCallback(preSolveFcn PreSolveFcn, preContinuou
 func (worldId WorldId) RebuildStaticTree() {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opWorldRebuildStaticTree, worldId)
@@ -1262,7 +1262,7 @@ type taskContext struct {
 func (worldId WorldId) GetBodyEvents() BodyEvents {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	return BodyEvents{MoveEvents: w.bodyMoveEvents}
 }
@@ -1272,7 +1272,7 @@ func (worldId WorldId) GetBodyEvents() BodyEvents {
 func (worldId WorldId) GetContactEvents() ContactEvents {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 
 	// Careful to use previous buffer
@@ -1291,7 +1291,7 @@ func (worldId WorldId) GetContactEvents() ContactEvents {
 func (worldId WorldId) GetJointEvents() []JointEvent {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	return w.jointEvents
 }
@@ -1301,7 +1301,7 @@ func (worldId WorldId) GetJointEvents() []JointEvent {
 func (worldId WorldId) GetSensorEvents() SensorEvents {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 
 	// Careful to use previous buffer
@@ -1322,15 +1322,15 @@ func validateConnectivity(w *world) {
 		b := &w.bodies[bodyIndex]
 		if b.id == nullIndex {
 			if !w.bodyIdPool.isFreeId(bodyIndex) {
-				panic("dbox2d: a free body slot holds a used id")
+				panic("box2d: a free body slot holds a used id")
 			}
 			continue
 		}
 		if !w.bodyIdPool.isUsedId(bodyIndex) {
-			panic("dbox2d: a live body holds a free id")
+			panic("box2d: a live body holds a free id")
 		}
 		if bodyIndex != b.id {
-			panic("dbox2d: the body id does not match its slot")
+			panic("box2d: the body id does not match its slot")
 		}
 
 		bodyIslandId := b.islandId
@@ -1346,11 +1346,11 @@ func validateConnectivity(w *world) {
 			if touching {
 				if bodySetIndex != staticSet {
 					if c.islandId != bodyIslandId {
-						panic("dbox2d: a touching contact and its body are in different islands")
+						panic("box2d: a touching contact and its body are in different islands")
 					}
 				}
 			} else if c.islandId != nullIndex {
-				panic("dbox2d: a non-touching contact has an island")
+				panic("box2d: a non-touching contact has an island")
 			}
 
 			contactKey = c.edges[edgeIndex].nextKey
@@ -1370,19 +1370,19 @@ func validateConnectivity(w *world) {
 			switch {
 			case bodySetIndex == disabledSet || otherBody.setIndex == disabledSet:
 				if j.islandId != nullIndex {
-					panic("dbox2d: a joint of a disabled body has an island")
+					panic("box2d: a joint of a disabled body has an island")
 				}
 			case bodySetIndex == staticSet:
 				if otherBody.setIndex == staticSet && j.islandId != nullIndex {
-					panic("dbox2d: a joint of two static bodies has an island")
+					panic("box2d: a joint of two static bodies has an island")
 				}
 			case b.bodyType != DynamicBody && otherBody.bodyType != DynamicBody:
 				if j.islandId != nullIndex {
-					panic("dbox2d: a joint of two non-dynamic bodies has an island")
+					panic("box2d: a joint of two non-dynamic bodies has an island")
 				}
 			default:
 				if j.islandId != bodyIslandId {
-					panic("dbox2d: a joint and its body are in different islands")
+					panic("box2d: a joint and its body are in different islands")
 				}
 			}
 
@@ -1396,7 +1396,7 @@ func validateConnectivity(w *world) {
 // src/world.c.
 func validateContacts(w *world) {
 	if len(w.contacts) != w.contactIdPool.idCapacity() {
-		panic("dbox2d: the contact array and the id pool differ in capacity")
+		panic("box2d: the contact array and the id pool differ in capacity")
 	}
 	allocatedContactCount := 0
 
@@ -1406,7 +1406,7 @@ func validateContacts(w *world) {
 			continue
 		}
 		if c.contactId != contactIndex {
-			panic("dbox2d: the contact id does not match its slot")
+			panic("box2d: the contact id does not match its slot")
 		}
 		allocatedContactCount += 1
 
@@ -1417,42 +1417,42 @@ func validateContacts(w *world) {
 		case setId == awakeSet:
 			if touching {
 				if c.colorIndex < 0 || c.colorIndex >= graphColorCount {
-					panic("dbox2d: an awake touching contact has no color")
+					panic("box2d: an awake touching contact has no color")
 				}
 			} else if c.colorIndex != nullIndex {
-				panic("dbox2d: an awake non-touching contact has a color")
+				panic("box2d: an awake non-touching contact has a color")
 			}
 		case setId >= firstSleepingSet:
 			// Only touching contacts sleep.
 			if !touching {
-				panic("dbox2d: a sleeping set holds a non-touching contact")
+				panic("box2d: a sleeping set holds a non-touching contact")
 			}
 		default:
 			// Sleeping and non-touching contacts belong in the disabled set.
 			if touching || setId != disabledSet {
-				panic("dbox2d: a non-touching contact is outside the disabled set")
+				panic("box2d: a non-touching contact is outside the disabled set")
 			}
 		}
 
 		cs := getContactSim(w, c)
 		if cs.contactId != contactIndex {
-			panic("dbox2d: the contact sim id does not match")
+			panic("box2d: the contact sim id does not match")
 		}
 		if cs.shapeIdA != c.shapeIdA || cs.shapeIdB != c.shapeIdB {
-			panic("dbox2d: the contact sim shapes do not match")
+			panic("box2d: the contact sim shapes do not match")
 		}
 
 		simTouching := cs.simFlags&simTouchingFlag != 0
 		if touching != simTouching {
-			panic("dbox2d: the contact and its sim disagree on touching")
+			panic("box2d: the contact and its sim disagree on touching")
 		}
 		if cs.manifold.PointCount < 0 || cs.manifold.PointCount > 2 {
-			panic("dbox2d: the manifold point count is out of range")
+			panic("box2d: the manifold point count is out of range")
 		}
 	}
 
 	if allocatedContactCount != w.contactIdPool.idCount() {
-		panic("dbox2d: the live contact count and the id pool differ")
+		panic("box2d: the live contact count and the id pool differ")
 	}
 }
 
@@ -1475,10 +1475,10 @@ func (worldId WorldId) OverlapAABB(origin Pos, aabb AABB, filter QueryFilter, fc
 func (worldId WorldId) overlapAABBCore(origin Pos, aabb AABB, filter QueryFilter, fcn OverlapResultFcn) TreeStats {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if !IsValidPos(origin) || !IsValidAABB(aabb) {
-		panic("dbox2d: OverlapAABB needs a valid box")
+		panic("box2d: OverlapAABB needs a valid box")
 	}
 	worldBox := offsetAABB(aabb, origin)
 
@@ -1516,10 +1516,10 @@ func (worldId WorldId) CastRay(origin Pos, translation Vec2, filter QueryFilter,
 func (worldId WorldId) castRayCore(origin Pos, translation Vec2, filter QueryFilter, fcn CastResultFcn) TreeStats {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if !IsValidPos(origin) || !IsValidVec2(translation) {
-		panic("dbox2d: CastRay needs a valid ray")
+		panic("box2d: CastRay needs a valid ray")
 	}
 
 	zero := QZero()
@@ -1585,10 +1585,10 @@ func (worldId WorldId) OverlapShape(origin Pos, proxy *ShapeProxy, filter QueryF
 func (worldId WorldId) overlapShapeCore(origin Pos, proxy *ShapeProxy, filter QueryFilter, fcn OverlapResultFcn) TreeStats {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if !IsValidPos(origin) {
-		panic("dbox2d: OverlapShape needs a valid origin")
+		panic("box2d: OverlapShape needs a valid origin")
 	}
 
 	aabb := offsetAABB(MakeAABB(proxy.Points[:proxy.Count], proxy.Radius), origin)
@@ -1646,10 +1646,10 @@ func (worldId WorldId) castRayClosestCore(origin Pos, translation Vec2, filter Q
 
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if !IsValidPos(origin) || !IsValidVec2(translation) {
-		panic("dbox2d: CastRayClosest needs a valid ray")
+		panic("box2d: CastRayClosest needs a valid ray")
 	}
 
 	zero := QZero()
@@ -1726,10 +1726,10 @@ func (worldId WorldId) CastShape(origin Pos, proxy *ShapeProxy, translation Vec2
 func (worldId WorldId) castShapeCore(origin Pos, proxy *ShapeProxy, translation Vec2, filter QueryFilter, fcn CastResultFcn) TreeStats {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if !IsValidPos(origin) || !IsValidVec2(translation) {
-		panic("dbox2d: CastShape needs a valid translation")
+		panic("box2d: CastShape needs a valid translation")
 	}
 
 	zero := QZero()
@@ -1805,15 +1805,15 @@ func (worldId WorldId) CastMover(origin Pos, mover *Capsule, translation Vec2, f
 
 func (worldId WorldId) castMoverCore(origin Pos, mover *Capsule, translation Vec2, filter QueryFilter) Q {
 	if !IsValidPos(origin) || !IsValidVec2(translation) {
-		panic("dbox2d: CastMover needs a valid translation")
+		panic("box2d: CastMover needs a valid translation")
 	}
 	if !linearSlop.Mul(QFromInt(2)).Less(mover.Radius) {
-		panic("dbox2d: the mover radius must exceed two slops")
+		panic("box2d: the mover radius must exceed two slops")
 	}
 
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 
 	zero := QZero()
@@ -1892,10 +1892,10 @@ func (worldId WorldId) CollideMover(origin Pos, mover *Capsule, filter QueryFilt
 func (worldId WorldId) collideMoverCore(origin Pos, mover *Capsule, filter QueryFilter, fcn PlaneResultFcn) {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if !IsValidPos(origin) {
-		panic("dbox2d: CollideMover needs a valid origin")
+		panic("box2d: CollideMover needs a valid origin")
 	}
 
 	lower := Min(mover.Center1, mover.Center2)
@@ -2014,7 +2014,7 @@ func (ctx *explosionContext) explosionCallback(_ int, userData uint64) bool {
 func (worldId WorldId) Explode(def *ExplosionDef) {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if w.recording != nil {
 		w.recording.rec(opWorldExplode, worldId, *def)
@@ -2293,13 +2293,13 @@ func drawIsland(draw *DebugDraw, w *world, island *island) {
 func (worldId WorldId) Draw(draw *DebugDraw) {
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if draw == nil {
-		panic("dbox2d: DebugDraw is nil")
+		panic("box2d: DebugDraw is nil")
 	}
 	if !IsValidAABB(draw.DrawingBounds) {
-		panic("dbox2d: invalid drawing bounds")
+		panic("box2d: invalid drawing bounds")
 	}
 
 	setBitCountAndClear(&w.debugBodySet, w.bodyIdPool.idCapacity())

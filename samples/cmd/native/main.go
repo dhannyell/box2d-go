@@ -10,8 +10,8 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/dhannyell/dbox2d/samples"
-	"github.com/dhannyell/dbox2d/samples/internal/host/native"
+	"github.com/dhannyell/box2d-go/samples"
+	"github.com/dhannyell/box2d-go/samples/internal/host/native"
 )
 
 func init() {

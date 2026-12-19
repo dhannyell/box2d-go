@@ -183,7 +183,7 @@ func prepareContactRange(startIndex, endIndex int, context *stepContext, contact
 		pointCount := manifold.PointCount
 
 		if pointCount <= 0 || pointCount > 2 {
-			panic("dbox2d: the manifold point count is out of range")
+			panic("box2d: the manifold point count is out of range")
 		}
 
 		indexA := cs.bodySimIndexA

@@ -38,10 +38,10 @@ func (pool *idPool) allocId() int {
 // handed out, because that is a defect in the caller.
 func (pool *idPool) freeId(id int) {
 	if pool.nextIndex <= 0 {
-		panic("dbox2d: free from an empty id pool")
+		panic("box2d: free from an empty id pool")
 	}
 	if id < 0 || id >= pool.nextIndex {
-		panic("dbox2d: free of an id outside the pool")
+		panic("box2d: free of an id outside the pool")
 	}
 	pool.freeArray = append(pool.freeArray, id)
 }

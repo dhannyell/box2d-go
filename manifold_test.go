@@ -3,7 +3,7 @@ package b2_test
 import (
 	"testing"
 
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 )
 
 // sqrtTol is the tolerance for values that pass through a square root.

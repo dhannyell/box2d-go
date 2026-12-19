@@ -419,14 +419,14 @@ var offContactSimBodyA, offContactSimBodyB int
 func fieldOffset(l *cLayout, t reflect.Type, name string) int {
 	f, ok := t.FieldByName(name)
 	if !ok {
-		panic("dbox2d: no field " + name + " in " + t.String())
+		panic("box2d: no field " + name + " in " + t.String())
 	}
 	for _, op := range l.ops {
 		if op.goOff == f.Offset {
 			return int(op.cOff)
 		}
 	}
-	panic("dbox2d: no image offset for " + name)
+	panic("box2d: no image offset for " + name)
 }
 
 func putI32(p []byte, v int) {

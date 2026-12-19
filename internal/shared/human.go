@@ -4,7 +4,7 @@
 
 package shared
 
-import . "github.com/dhannyell/dbox2d"
+import . "github.com/dhannyell/box2d-go"
 
 // boneId names the eleven limbs in the order shared/human.h declares them,
 // which is the order they are created in and so the order a scene hashes in.

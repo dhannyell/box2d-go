@@ -89,7 +89,7 @@ type WorkerPanic struct {
 }
 
 func (p *WorkerPanic) Error() string {
-	return fmt.Sprintf("dbox2d: worker %d panicked: %v\n%s", p.WorkerIndex, p.Value, p.Stack)
+	return fmt.Sprintf("box2d: worker %d panicked: %v\n%s", p.WorkerIndex, p.Value, p.Stack)
 }
 
 func (p *WorkerPanic) Unwrap() error {

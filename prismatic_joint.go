@@ -119,7 +119,7 @@ func getPrismaticJointSpeed(w *world, base *jointSim) Q {
 // src/prismatic_joint.c.
 func preparePrismaticJoint(base *jointSim, context *stepContext) {
 	if base.jointType != PrismaticJoint {
-		panic("dbox2d: the joint is not a prismatic joint")
+		panic("box2d: the joint is not a prismatic joint")
 	}
 	bodySimA, bodySimB, indexA, indexB := prepareJointBodies(base, context)
 	joint := base.prismatic()
@@ -149,7 +149,7 @@ func preparePrismaticJoint(base *jointSim, context *stepContext) {
 // src/prismatic_joint.c.
 func warmStartPrismaticJoint(base *jointSim, context *stepContext) {
 	if base.jointType != PrismaticJoint {
-		panic("dbox2d: the joint is not a prismatic joint")
+		panic("box2d: the joint is not a prismatic joint")
 	}
 
 	mA := base.invMassA
@@ -201,7 +201,7 @@ func warmStartPrismaticJoint(base *jointSim, context *stepContext) {
 // src/prismatic_joint.c.
 func solvePrismaticJoint(base *jointSim, context *stepContext, useBias bool) {
 	if base.jointType != PrismaticJoint {
-		panic("dbox2d: the joint is not a prismatic joint")
+		panic("box2d: the joint is not a prismatic joint")
 	}
 
 	mA := base.invMassA

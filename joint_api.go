@@ -9,13 +9,13 @@ package b2
 
 // unsupported panics for a joint type that lacks an accessor.
 func unsupported(feature string) {
-	panic("dbox2d: joint type does not support " + feature)
+	panic("box2d: joint type does not support " + feature)
 }
 
 // checkValidQ panics on an invalid accessor input (D-003).
 func checkValidQ(value Q, name string) {
 	if !IsValidQ(value) {
-		panic("dbox2d: " + name + " needs a valid value")
+		panic("box2d: " + name + " needs a valid value")
 	}
 }
 
@@ -245,7 +245,7 @@ func (jointId JointId) SetLimits(lower, upper Q) {
 	w, j, js := jointSimOf(jointId)
 	if j.jointType == RevoluteJoint {
 		if upper.Less(lower) {
-			panic("dbox2d: SetLimits lower exceeds upper")
+			panic("box2d: SetLimits lower exceeds upper")
 		}
 		jointId.setRevoluteLimits(angleFromTurns(lower), angleFromTurns(upper))
 		return
@@ -261,13 +261,13 @@ func (jointId JointId) SetLimits(lower, upper Q) {
 		js.distance().maxLength = lower.Max(upper)
 	case PrismaticJoint:
 		if upper.Less(lower) {
-			panic("dbox2d: SetLimits lower exceeds upper")
+			panic("box2d: SetLimits lower exceeds upper")
 		}
 		js.prismatic().lowerTranslation = lower.Min(upper)
 		js.prismatic().upperTranslation = lower.Max(upper)
 	case WheelJoint:
 		if upper.Less(lower) {
-			panic("dbox2d: SetLimits lower exceeds upper")
+			panic("box2d: SetLimits lower exceeds upper")
 		}
 		js.wheel().lowerTranslation = lower.Min(upper)
 		js.wheel().upperTranslation = lower.Max(upper)
@@ -565,7 +565,7 @@ func (jointId JointId) GetRestLength() Q {
 func (jointId JointId) GetCurrentLength() Q {
 	w, j, js := jointSimOf(jointId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	transformA := getBodyTransform(w, js.bodyIdA)
 	transformB := getBodyTransform(w, js.bodyIdB)
@@ -607,10 +607,10 @@ func (jointId JointId) GetCurrentSpeed() Q {
 // SetSpringForceRange changes the force range of a distance joint spring.
 func (jointId JointId) SetSpringForceRange(lowerForce, upperForce Q) {
 	if !isForceBound(lowerForce) || !isForceBound(upperForce) {
-		panic("dbox2d: SetSpringForceRange needs a valid value")
+		panic("box2d: SetSpringForceRange needs a valid value")
 	}
 	if upperForce.Less(lowerForce) {
-		panic("dbox2d: SetSpringForceRange lower exceeds upper")
+		panic("box2d: SetSpringForceRange lower exceeds upper")
 	}
 	w := getWorld(jointId.world0)
 	if w.recording != nil {
@@ -717,7 +717,7 @@ func (jointId JointId) SetLinearHertz(hertz Q) {
 		js.motor().linearHertz = hertz
 	case WeldJoint:
 		if hertz.Less(QZero()) {
-			panic("dbox2d: SetLinearHertz needs a non-negative value")
+			panic("box2d: SetLinearHertz needs a non-negative value")
 		}
 		js.weld().linearHertz = hertz
 	default:
@@ -752,7 +752,7 @@ func (jointId JointId) SetLinearDampingRatio(dampingRatio Q) {
 		js.motor().linearDampingRatio = dampingRatio
 	case WeldJoint:
 		if dampingRatio.Less(QZero()) {
-			panic("dbox2d: SetLinearDampingRatio needs a non-negative value")
+			panic("box2d: SetLinearDampingRatio needs a non-negative value")
 		}
 		js.weld().linearDampingRatio = dampingRatio
 	default:
@@ -787,7 +787,7 @@ func (jointId JointId) SetAngularHertz(hertz Q) {
 		js.motor().angularHertz = hertz
 	case WeldJoint:
 		if hertz.Less(QZero()) {
-			panic("dbox2d: SetAngularHertz needs a non-negative value")
+			panic("box2d: SetAngularHertz needs a non-negative value")
 		}
 		js.weld().angularHertz = hertz
 	default:
@@ -822,7 +822,7 @@ func (jointId JointId) SetAngularDampingRatio(dampingRatio Q) {
 		js.motor().angularDampingRatio = dampingRatio
 	case WeldJoint:
 		if dampingRatio.Less(QZero()) {
-			panic("dbox2d: SetAngularDampingRatio needs a non-negative value")
+			panic("box2d: SetAngularDampingRatio needs a non-negative value")
 		}
 		js.weld().angularDampingRatio = dampingRatio
 	default:
@@ -848,7 +848,7 @@ func (jointId JointId) GetAngularDampingRatio() Q {
 // joint.
 func (jointId JointId) SetLinearVelocity(velocity Vec2) {
 	if !IsValidVec2(velocity) {
-		panic("dbox2d: SetLinearVelocity needs a valid vector")
+		panic("box2d: SetLinearVelocity needs a valid vector")
 	}
 	w, j, js := jointSimOf(jointId)
 	if w.recording != nil {
@@ -927,7 +927,7 @@ func (jointId JointId) GetMaxVelocityForce() Q {
 // joint (b2MoverJoint_SetMaxVelocityForce).
 func (jointId JointId) SetMoverMaxVelocityForce(maxForce Vec2) {
 	if !IsValidVec2(maxForce) {
-		panic("dbox2d: SetMoverMaxVelocityForce needs a valid vector")
+		panic("box2d: SetMoverMaxVelocityForce needs a valid vector")
 	}
 	w := getWorld(jointId.world0)
 	if w.recording != nil {

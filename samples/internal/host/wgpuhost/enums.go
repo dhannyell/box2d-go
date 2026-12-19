@@ -5,7 +5,7 @@ package wgpuhost
 import (
 	"github.com/dhannyell/webgpu/wgpu"
 
-	"github.com/dhannyell/dbox2d/samples/internal/gpu"
+	"github.com/dhannyell/box2d-go/samples/internal/gpu"
 )
 
 func toBufferUsage(u gpu.BufferUsage) wgpu.BufferUsage {

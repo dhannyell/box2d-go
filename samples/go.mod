@@ -1,8 +1,8 @@
-module github.com/dhannyell/dbox2d/samples
+module github.com/dhannyell/box2d-go/samples
 
 go 1.26.8
 
-require github.com/dhannyell/dbox2d v0.4.0
+require github.com/dhannyell/box2d-go v0.4.0
 
 require github.com/dhannyell/fixed v1.0.0 // indirect
 
@@ -22,4 +22,4 @@ require (
 	golang.org/x/text v0.41.0 // indirect
 )
 
-replace github.com/dhannyell/dbox2d => ../
+replace github.com/dhannyell/box2d-go => ../

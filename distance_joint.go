@@ -66,7 +66,7 @@ func getDistanceJointForce(w *world, base *jointSim) Vec2 {
 // src/distance_joint.c.
 func prepareDistanceJoint(base *jointSim, context *stepContext) {
 	if base.jointType != DistanceJoint {
-		panic("dbox2d: the joint is not a distance joint")
+		panic("box2d: the joint is not a distance joint")
 	}
 
 	bodySimA, bodySimB, indexA, indexB := prepareJointBodies(base, context)
@@ -114,7 +114,7 @@ func prepareDistanceJoint(base *jointSim, context *stepContext) {
 // src/distance_joint.c.
 func warmStartDistanceJoint(base *jointSim, context *stepContext) {
 	if base.jointType != DistanceJoint {
-		panic("dbox2d: the joint is not a distance joint")
+		panic("box2d: the joint is not a distance joint")
 	}
 
 	mA := base.invMassA
@@ -152,7 +152,7 @@ func warmStartDistanceJoint(base *jointSim, context *stepContext) {
 // src/distance_joint.c.
 func solveDistanceJoint(base *jointSim, context *stepContext, useBias bool) {
 	if base.jointType != DistanceJoint {
-		panic("dbox2d: the joint is not a distance joint")
+		panic("box2d: the joint is not a distance joint")
 	}
 
 	mA := base.invMassA

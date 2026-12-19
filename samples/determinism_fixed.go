@@ -1,11 +1,11 @@
-//go:build dbox2d_fixed
+//go:build box2d_fixed
 
 package samples
 
 import (
 	"encoding/binary"
 
-	"github.com/dhannyell/dbox2d"
+	"github.com/dhannyell/box2d-go"
 )
 
 // appendScalarBytes appends the raw bits of a scalar, as the reference hash

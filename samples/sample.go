@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/dhannyell/dbox2d"
-	"github.com/dhannyell/dbox2d/internal/shared"
+	"github.com/dhannyell/box2d-go"
+	"github.com/dhannyell/box2d-go/internal/shared"
 )
 
 // SampleContext is the shared state a host hands to every sample.

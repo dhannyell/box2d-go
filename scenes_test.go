@@ -13,9 +13,9 @@ package b2_test
 // falling_hinges.
 
 import (
-	"github.com/dhannyell/dbox2d/internal/shared"
+	"github.com/dhannyell/box2d-go/internal/shared"
 
-	. "github.com/dhannyell/dbox2d"
+	. "github.com/dhannyell/box2d-go"
 )
 
 // conformanceSpecs is the benchmark scene table plus the conformance scenes

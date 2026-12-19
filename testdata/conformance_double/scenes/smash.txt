@@ -1,4 +1,4 @@
-# dbox2d conformance trace v2 kind=scene name=smash ref=cd26c7e cc=gcc-13.2.0 flags=-O3,-DNDEBUG,-std=gnu17,-ffp-contract=off,-fno-fast-math
+# box2d-go conformance trace v2 kind=scene name=smash ref=cd26c7e cc=gcc-13.2.0 flags=-O3,-DNDEBUG,-std=gnu17,-ffp-contract=off,-fno-fast-math
 bodies 9601
 steps 300
 step 1 7f8bd7436b201a4e

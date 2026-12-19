@@ -7,8 +7,8 @@ package draw
 import (
 	"math"
 
-	"github.com/dhannyell/dbox2d"
-	"github.com/dhannyell/dbox2d/samples"
+	"github.com/dhannyell/box2d-go"
+	"github.com/dhannyell/box2d-go/samples"
 )
 
 // minCapsuleLength is the reference's early-out in GLSolidCapsules::AddCapsule.

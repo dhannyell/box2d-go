@@ -380,11 +380,11 @@ func drawJoint(draw *DebugDraw, w *world, joint *joint) {
 func getJointFullId(w *world, jointId JointId) *joint {
 	id := int(jointId.index1) - 1
 	if id < 0 || id >= len(w.joints) {
-		panic("dbox2d: the joint id is out of range")
+		panic("box2d: the joint id is out of range")
 	}
 	j := &w.joints[id]
 	if j.jointId != id || j.generation != jointId.generation {
-		panic("dbox2d: the joint id is stale")
+		panic("box2d: the joint id is stale")
 	}
 	return j
 }
@@ -394,7 +394,7 @@ func getJointFullId(w *world, jointId JointId) *joint {
 func getJointSim(w *world, j *joint) *jointSim {
 	if j.setIndex == awakeSet {
 		if j.colorIndex < 0 || j.colorIndex >= graphColorCount {
-			panic("dbox2d: the color index is out of range")
+			panic("box2d: the color index is out of range")
 		}
 		color := &w.constraintGraph.colors[j.colorIndex]
 		return &color.jointSims[j.localIndex]
@@ -408,12 +408,12 @@ func getJointSim(w *world, j *joint) *jointSim {
 func getJointSimCheckType(w *world, jointId JointId, jointType JointType) *jointSim {
 	j := getJointFullId(w, jointId)
 	if j.jointType != jointType {
-		panic("dbox2d: the joint type does not match")
+		panic("box2d: the joint type does not match")
 	}
 
 	js := getJointSim(w, j)
 	if js.jointType != jointType {
-		panic("dbox2d: the joint sim type does not match")
+		panic("box2d: the joint sim type does not match")
 	}
 	return js
 }
@@ -443,7 +443,7 @@ func (jointId JointId) IsValid() bool {
 	}
 
 	if j.localIndex == nullIndex {
-		panic("dbox2d: a live joint has no local index")
+		panic("box2d: a live joint has no local index")
 	}
 
 	if j.generation != jointId.generation {
@@ -483,7 +483,7 @@ func (jointId JointId) GetWorld() WorldId {
 // SetLocalFrameA changes the joint frame on body A (b2Joint_SetLocalFrameA).
 func (jointId JointId) SetLocalFrameA(localFrame Transform) {
 	if !IsValidTransform(localFrame) {
-		panic("dbox2d: SetLocalFrameA needs a valid transform")
+		panic("box2d: SetLocalFrameA needs a valid transform")
 	}
 	w := getWorld(jointId.world0)
 	if w.recording != nil {
@@ -503,7 +503,7 @@ func (jointId JointId) GetLocalFrameA() Transform {
 // SetLocalFrameB changes the joint frame on body B (b2Joint_SetLocalFrameB).
 func (jointId JointId) SetLocalFrameB(localFrame Transform) {
 	if !IsValidTransform(localFrame) {
-		panic("dbox2d: SetLocalFrameB needs a valid transform")
+		panic("box2d: SetLocalFrameB needs a valid transform")
 	}
 	w := getWorld(jointId.world0)
 	if w.recording != nil {
@@ -662,7 +662,7 @@ func getJointConstraintForce(w *world, j *joint) Vec2 {
 	case WheelJoint:
 		return getWheelJointForce(w, base)
 	default:
-		panic("dbox2d: unknown joint type")
+		panic("box2d: unknown joint type")
 	}
 }
 
@@ -685,7 +685,7 @@ func getJointConstraintTorque(w *world, j *joint) Q {
 	case WheelJoint:
 		return getWheelJointTorque(w, base)
 	default:
-		panic("dbox2d: unknown joint type")
+		panic("box2d: unknown joint type")
 	}
 }
 
@@ -772,7 +772,7 @@ func (jointId JointId) GetLinearSeparation() Q {
 		}
 		return perpendicularSeparation.Mul(perpendicularSeparation).Add(limitSeparation.Mul(limitSeparation)).Sqrt()
 	default:
-		panic("dbox2d: unknown joint type")
+		panic("box2d: unknown joint type")
 	}
 }
 
@@ -813,7 +813,7 @@ func (jointId JointId) GetAngularSeparation() Q {
 		}
 		return zero
 	default:
-		panic("dbox2d: unknown joint type")
+		panic("box2d: unknown joint type")
 	}
 }
 
@@ -821,10 +821,10 @@ func (jointId JointId) GetAngularSeparation() Q {
 func (jointId JointId) SetConstraintTuning(hertz, dampingRatio Q) {
 	zero := QZero()
 	if !IsValidQ(hertz) || hertz.Less(zero) {
-		panic("dbox2d: SetConstraintTuning hertz is invalid")
+		panic("box2d: SetConstraintTuning hertz is invalid")
 	}
 	if !IsValidQ(dampingRatio) || dampingRatio.Less(zero) {
-		panic("dbox2d: SetConstraintTuning damping ratio is invalid")
+		panic("box2d: SetConstraintTuning damping ratio is invalid")
 	}
 	w := getWorld(jointId.world0)
 	if w.recording != nil {
@@ -847,7 +847,7 @@ func (jointId JointId) GetConstraintTuning() (hertz, dampingRatio Q) {
 // SetForceThreshold changes the force that triggers a joint event (b2Joint_SetForceThreshold).
 func (jointId JointId) SetForceThreshold(threshold Q) {
 	if !isForceBound(threshold) || threshold.Less(QZero()) {
-		panic("dbox2d: SetForceThreshold needs a valid non-negative threshold")
+		panic("box2d: SetForceThreshold needs a valid non-negative threshold")
 	}
 	w := getWorld(jointId.world0)
 	if w.recording != nil {
@@ -867,7 +867,7 @@ func (jointId JointId) GetForceThreshold() Q {
 // SetTorqueThreshold changes the torque that triggers a joint event (b2Joint_SetTorqueThreshold).
 func (jointId JointId) SetTorqueThreshold(threshold Q) {
 	if !isForceBound(threshold) || threshold.Less(QZero()) {
-		panic("dbox2d: SetTorqueThreshold needs a valid non-negative threshold")
+		panic("box2d: SetTorqueThreshold needs a valid non-negative threshold")
 	}
 	w := getWorld(jointId.world0)
 	if w.recording != nil {
@@ -889,22 +889,22 @@ func (jointId JointId) GetTorqueThreshold() Q {
 func validateJointDef(def *JointDef) {
 	zero := QZero()
 	if !IsValidTransform(def.LocalFrameA) || !IsValidTransform(def.LocalFrameB) {
-		panic("dbox2d: JointDef local frames must be valid transforms")
+		panic("box2d: JointDef local frames must be valid transforms")
 	}
 	if !isForceBound(def.ForceThreshold) || def.ForceThreshold.Less(zero) {
-		panic("dbox2d: JointDef.ForceThreshold must be non-negative")
+		panic("box2d: JointDef.ForceThreshold must be non-negative")
 	}
 	if !isForceBound(def.TorqueThreshold) || def.TorqueThreshold.Less(zero) {
-		panic("dbox2d: JointDef.TorqueThreshold must be non-negative")
+		panic("box2d: JointDef.TorqueThreshold must be non-negative")
 	}
 	if !IsValidQ(def.ConstraintHertz) || def.ConstraintHertz.Less(zero) {
-		panic("dbox2d: JointDef.ConstraintHertz must be non-negative")
+		panic("box2d: JointDef.ConstraintHertz must be non-negative")
 	}
 	if !IsValidQ(def.ConstraintDampingRatio) || def.ConstraintDampingRatio.Less(zero) {
-		panic("dbox2d: JointDef.ConstraintDampingRatio must be non-negative")
+		panic("box2d: JointDef.ConstraintDampingRatio must be non-negative")
 	}
 	if !IsValidQ(def.DrawScale) {
-		panic("dbox2d: JointDef.DrawScale must be valid")
+		panic("box2d: JointDef.DrawScale must be valid")
 	}
 }
 
@@ -922,19 +922,19 @@ func createJoint(worldId WorldId, def *JointDef, jointType JointType) (*world, j
 	validateJointDef(def)
 	w := getWorldFromId(worldId)
 	if w.locked {
-		panic("dbox2d: the world is locked")
+		panic("box2d: the world is locked")
 	}
 	if !def.BodyIdA.IsValid() {
-		panic("dbox2d: BodyIdA is not valid")
+		panic("box2d: BodyIdA is not valid")
 	}
 	if !def.BodyIdB.IsValid() {
-		panic("dbox2d: BodyIdB is not valid")
+		panic("box2d: BodyIdB is not valid")
 	}
 	if def.BodyIdA.world0 != w.worldId || def.BodyIdB.world0 != w.worldId {
-		panic("dbox2d: the joint bodies belong to another world")
+		panic("box2d: the joint bodies belong to another world")
 	}
 	if def.BodyIdA == def.BodyIdB {
-		panic("dbox2d: a joint needs two different bodies")
+		panic("box2d: a joint needs two different bodies")
 	}
 	bodyA := getBodyFullId(w, def.BodyIdA)
 	bodyB := getBodyFullId(w, def.BodyIdB)
@@ -1042,10 +1042,10 @@ func createJoint(worldId WorldId, def *JointDef, jointType JointType) (*world, j
 	default:
 		// joint connected between sleeping and/or static bodies
 		if bodyA.setIndex < firstSleepingSet && bodyB.setIndex < firstSleepingSet {
-			panic("dbox2d: neither body sleeps")
+			panic("box2d: neither body sleeps")
 		}
 		if bodyA.setIndex == staticSet && bodyB.setIndex == staticSet {
-			panic("dbox2d: both bodies are static")
+			panic("box2d: both bodies are static")
 		}
 
 		// joint should go into the sleeping set (not static set)
@@ -1068,7 +1068,7 @@ func createJoint(worldId WorldId, def *JointDef, jointType JointType) (*world, j
 			// merge sleeping sets
 			mergeSolverSets(w, bodyA.setIndex, bodyB.setIndex)
 			if bodyA.setIndex != bodyB.setIndex {
-				panic("dbox2d: the merge left the bodies in two sets")
+				panic("box2d: the merge left the bodies in two sets")
 			}
 
 			// fix potentially invalid set index
@@ -1081,7 +1081,7 @@ func createJoint(worldId WorldId, def *JointDef, jointType JointType) (*world, j
 		}
 
 		if j.setIndex != setIndex {
-			panic("dbox2d: the joint set index is wrong")
+			panic("box2d: the joint set index is wrong")
 		}
 	}
 
@@ -1099,7 +1099,7 @@ func createJoint(worldId WorldId, def *JointDef, jointType JointType) (*world, j
 	js.torqueThreshold = def.TorqueThreshold
 
 	if js.jointId != jointId || js.bodyIdA != bodyIdA || js.bodyIdB != bodyIdB {
-		panic("dbox2d: the joint sim does not match the joint")
+		panic("box2d: the joint sim does not match the joint")
 	}
 
 	if j.setIndex > disabledSet {
@@ -1173,22 +1173,22 @@ func CreateDistanceJoint(worldId WorldId, def *DistanceJointDef) JointId {
 	checkDef(def.internalValue)
 	zero := QZero()
 	if !IsValidQ(def.Length) || !zero.Less(def.Length) {
-		panic("dbox2d: DistanceJointDef.Length must be positive")
+		panic("box2d: DistanceJointDef.Length must be positive")
 	}
-	validQ(def.Hertz, "dbox2d: DistanceJointDef.Hertz must be valid")
-	validQ(def.DampingRatio, "dbox2d: DistanceJointDef.DampingRatio must be valid")
-	validQ(def.MinLength, "dbox2d: DistanceJointDef.MinLength must be valid")
-	validQ(def.MaxLength, "dbox2d: DistanceJointDef.MaxLength must be valid")
-	validQ(def.MaxMotorForce, "dbox2d: DistanceJointDef.MaxMotorForce must be valid")
-	validQ(def.MotorSpeed, "dbox2d: DistanceJointDef.MotorSpeed must be valid")
+	validQ(def.Hertz, "box2d: DistanceJointDef.Hertz must be valid")
+	validQ(def.DampingRatio, "box2d: DistanceJointDef.DampingRatio must be valid")
+	validQ(def.MinLength, "box2d: DistanceJointDef.MinLength must be valid")
+	validQ(def.MaxLength, "box2d: DistanceJointDef.MaxLength must be valid")
+	validQ(def.MaxMotorForce, "box2d: DistanceJointDef.MaxMotorForce must be valid")
+	validQ(def.MotorSpeed, "box2d: DistanceJointDef.MotorSpeed must be valid")
 	if !isForceBound(def.LowerSpringForce) {
-		panic("dbox2d: DistanceJointDef.LowerSpringForce must be valid")
+		panic("box2d: DistanceJointDef.LowerSpringForce must be valid")
 	}
 	if !isForceBound(def.UpperSpringForce) {
-		panic("dbox2d: DistanceJointDef.UpperSpringForce must be valid")
+		panic("box2d: DistanceJointDef.UpperSpringForce must be valid")
 	}
 	if def.UpperSpringForce.Less(def.LowerSpringForce) {
-		panic("dbox2d: DistanceJointDef.LowerSpringForce exceeds UpperSpringForce")
+		panic("box2d: DistanceJointDef.LowerSpringForce exceeds UpperSpringForce")
 	}
 
 	w, pair := createJoint(worldId, &def.Base, DistanceJoint)
@@ -1221,17 +1221,17 @@ func CreateDistanceJoint(worldId WorldId, def *DistanceJointDef) JointId {
 func CreateMotorJoint(worldId WorldId, def *MotorJointDef) JointId {
 	checkDef(def.internalValue)
 	if !IsValidVec2(def.LinearVelocity) {
-		panic("dbox2d: MotorJointDef.LinearVelocity must be valid")
+		panic("box2d: MotorJointDef.LinearVelocity must be valid")
 	}
-	validQ(def.MaxVelocityForce, "dbox2d: MotorJointDef.MaxVelocityForce must be valid")
-	validQ(def.AngularVelocity, "dbox2d: MotorJointDef.AngularVelocity must be valid")
-	validQ(def.MaxVelocityTorque, "dbox2d: MotorJointDef.MaxVelocityTorque must be valid")
-	validQ(def.LinearHertz, "dbox2d: MotorJointDef.LinearHertz must be valid")
-	validQ(def.LinearDampingRatio, "dbox2d: MotorJointDef.LinearDampingRatio must be valid")
-	validQ(def.MaxSpringForce, "dbox2d: MotorJointDef.MaxSpringForce must be valid")
-	validQ(def.AngularHertz, "dbox2d: MotorJointDef.AngularHertz must be valid")
-	validQ(def.AngularDampingRatio, "dbox2d: MotorJointDef.AngularDampingRatio must be valid")
-	validQ(def.MaxSpringTorque, "dbox2d: MotorJointDef.MaxSpringTorque must be valid")
+	validQ(def.MaxVelocityForce, "box2d: MotorJointDef.MaxVelocityForce must be valid")
+	validQ(def.AngularVelocity, "box2d: MotorJointDef.AngularVelocity must be valid")
+	validQ(def.MaxVelocityTorque, "box2d: MotorJointDef.MaxVelocityTorque must be valid")
+	validQ(def.LinearHertz, "box2d: MotorJointDef.LinearHertz must be valid")
+	validQ(def.LinearDampingRatio, "box2d: MotorJointDef.LinearDampingRatio must be valid")
+	validQ(def.MaxSpringForce, "box2d: MotorJointDef.MaxSpringForce must be valid")
+	validQ(def.AngularHertz, "box2d: MotorJointDef.AngularHertz must be valid")
+	validQ(def.AngularDampingRatio, "box2d: MotorJointDef.AngularDampingRatio must be valid")
+	validQ(def.MaxSpringTorque, "box2d: MotorJointDef.MaxSpringTorque must be valid")
 
 	w, pair := createJoint(worldId, &def.Base, MotorJoint)
 
@@ -1261,10 +1261,10 @@ func CreateMotorJoint(worldId WorldId, def *MotorJointDef) JointId {
 func CreateMoverJoint(worldId WorldId, def *MoverJointDef) JointId {
 	checkDef(def.internalValue)
 	if !IsValidVec2(def.LinearVelocity) {
-		panic("dbox2d: MoverJointDef.LinearVelocity must be valid")
+		panic("box2d: MoverJointDef.LinearVelocity must be valid")
 	}
 	if !IsValidVec2(def.MaxVelocityForce) {
-		panic("dbox2d: MoverJointDef.MaxVelocityForce must be valid")
+		panic("box2d: MoverJointDef.MaxVelocityForce must be valid")
 	}
 
 	w, pair := createJoint(worldId, &def.Base, MoverJoint)
@@ -1287,7 +1287,7 @@ func CreatePogoJoint(worldId WorldId, def *PogoJointDef) JointId {
 	checkDef(def.internalValue)
 	zero := QZero()
 	if !IsValidVec2(def.Normal) {
-		panic("dbox2d: PogoJointDef.Normal must be valid")
+		panic("box2d: PogoJointDef.Normal must be valid")
 	}
 	for _, field := range []struct {
 		value Q
@@ -1300,11 +1300,11 @@ func CreatePogoJoint(worldId WorldId, def *PogoJointDef) JointId {
 		{def.MaxCompressionForce, "MaxCompressionForce"},
 	} {
 		if !IsValidQ(field.value) || field.value.Less(zero) {
-			panic("dbox2d: PogoJointDef." + field.name + " must be non-negative")
+			panic("box2d: PogoJointDef." + field.name + " must be non-negative")
 		}
 	}
-	validQ(def.Impulse, "dbox2d: PogoJointDef.Impulse must be valid")
-	validQ(def.Velocity, "dbox2d: PogoJointDef.Velocity must be valid")
+	validQ(def.Impulse, "box2d: PogoJointDef.Impulse must be valid")
+	validQ(def.Velocity, "box2d: PogoJointDef.Velocity must be valid")
 
 	w, pair := createJoint(worldId, &def.Base, PogoJoint)
 
@@ -1332,15 +1332,15 @@ func CreatePogoJoint(worldId WorldId, def *PogoJointDef) JointId {
 // LocalFrameA.
 func CreatePrismaticJoint(worldId WorldId, def *PrismaticJointDef) JointId {
 	checkDef(def.internalValue)
-	validQ(def.Hertz, "dbox2d: PrismaticJointDef.Hertz must be valid")
-	validQ(def.DampingRatio, "dbox2d: PrismaticJointDef.DampingRatio must be valid")
-	validQ(def.TargetTranslation, "dbox2d: PrismaticJointDef.TargetTranslation must be valid")
-	validQ(def.LowerTranslation, "dbox2d: PrismaticJointDef.LowerTranslation must be valid")
-	validQ(def.UpperTranslation, "dbox2d: PrismaticJointDef.UpperTranslation must be valid")
-	validQ(def.MaxMotorForce, "dbox2d: PrismaticJointDef.MaxMotorForce must be valid")
-	validQ(def.MotorSpeed, "dbox2d: PrismaticJointDef.MotorSpeed must be valid")
+	validQ(def.Hertz, "box2d: PrismaticJointDef.Hertz must be valid")
+	validQ(def.DampingRatio, "box2d: PrismaticJointDef.DampingRatio must be valid")
+	validQ(def.TargetTranslation, "box2d: PrismaticJointDef.TargetTranslation must be valid")
+	validQ(def.LowerTranslation, "box2d: PrismaticJointDef.LowerTranslation must be valid")
+	validQ(def.UpperTranslation, "box2d: PrismaticJointDef.UpperTranslation must be valid")
+	validQ(def.MaxMotorForce, "box2d: PrismaticJointDef.MaxMotorForce must be valid")
+	validQ(def.MotorSpeed, "box2d: PrismaticJointDef.MotorSpeed must be valid")
 	if def.UpperTranslation.Less(def.LowerTranslation) {
-		panic("dbox2d: PrismaticJointDef.LowerTranslation exceeds UpperTranslation")
+		panic("box2d: PrismaticJointDef.LowerTranslation exceeds UpperTranslation")
 	}
 
 	w, pair := createJoint(worldId, &def.Base, PrismaticJoint)
@@ -1370,15 +1370,15 @@ func CreatePrismaticJoint(worldId WorldId, def *PrismaticJointDef) JointId {
 // from DefaultRevoluteJointDef. The angles are in turns.
 func CreateRevoluteJoint(worldId WorldId, def *RevoluteJointDef) JointId {
 	checkDef(def.internalValue)
-	validQ(def.TargetAngle, "dbox2d: RevoluteJointDef.TargetAngle must be valid")
-	validQ(def.Hertz, "dbox2d: RevoluteJointDef.Hertz must be valid")
-	validQ(def.DampingRatio, "dbox2d: RevoluteJointDef.DampingRatio must be valid")
-	validQ(def.LowerAngle, "dbox2d: RevoluteJointDef.LowerAngle must be valid")
-	validQ(def.UpperAngle, "dbox2d: RevoluteJointDef.UpperAngle must be valid")
-	validQ(def.MaxMotorTorque, "dbox2d: RevoluteJointDef.MaxMotorTorque must be valid")
-	validQ(def.MotorSpeed, "dbox2d: RevoluteJointDef.MotorSpeed must be valid")
+	validQ(def.TargetAngle, "box2d: RevoluteJointDef.TargetAngle must be valid")
+	validQ(def.Hertz, "box2d: RevoluteJointDef.Hertz must be valid")
+	validQ(def.DampingRatio, "box2d: RevoluteJointDef.DampingRatio must be valid")
+	validQ(def.LowerAngle, "box2d: RevoluteJointDef.LowerAngle must be valid")
+	validQ(def.UpperAngle, "box2d: RevoluteJointDef.UpperAngle must be valid")
+	validQ(def.MaxMotorTorque, "box2d: RevoluteJointDef.MaxMotorTorque must be valid")
+	validQ(def.MotorSpeed, "box2d: RevoluteJointDef.MotorSpeed must be valid")
 	if def.UpperAngle.Less(def.LowerAngle) {
-		panic("dbox2d: RevoluteJointDef.LowerAngle exceeds UpperAngle")
+		panic("box2d: RevoluteJointDef.LowerAngle exceeds UpperAngle")
 	}
 
 	w, pair := createJoint(worldId, &def.Base, RevoluteJoint)
@@ -1416,10 +1416,10 @@ func CreateRevoluteJoint(worldId WorldId, def *RevoluteJointDef) JointId {
 // DefaultWeldJointDef.
 func CreateWeldJoint(worldId WorldId, def *WeldJointDef) JointId {
 	checkDef(def.internalValue)
-	validQ(def.LinearHertz, "dbox2d: WeldJointDef.LinearHertz must be valid")
-	validQ(def.AngularHertz, "dbox2d: WeldJointDef.AngularHertz must be valid")
-	validQ(def.LinearDampingRatio, "dbox2d: WeldJointDef.LinearDampingRatio must be valid")
-	validQ(def.AngularDampingRatio, "dbox2d: WeldJointDef.AngularDampingRatio must be valid")
+	validQ(def.LinearHertz, "box2d: WeldJointDef.LinearHertz must be valid")
+	validQ(def.AngularHertz, "box2d: WeldJointDef.AngularHertz must be valid")
+	validQ(def.LinearDampingRatio, "box2d: WeldJointDef.LinearDampingRatio must be valid")
+	validQ(def.AngularDampingRatio, "box2d: WeldJointDef.AngularDampingRatio must be valid")
 
 	w, pair := createJoint(worldId, &def.Base, WeldJoint)
 
@@ -1442,14 +1442,14 @@ func CreateWeldJoint(worldId WorldId, def *WeldJointDef) JointId {
 // DefaultWheelJointDef. The wheel axis is the x-axis of LocalFrameA.
 func CreateWheelJoint(worldId WorldId, def *WheelJointDef) JointId {
 	checkDef(def.internalValue)
-	validQ(def.Hertz, "dbox2d: WheelJointDef.Hertz must be valid")
-	validQ(def.DampingRatio, "dbox2d: WheelJointDef.DampingRatio must be valid")
-	validQ(def.LowerTranslation, "dbox2d: WheelJointDef.LowerTranslation must be valid")
-	validQ(def.UpperTranslation, "dbox2d: WheelJointDef.UpperTranslation must be valid")
-	validQ(def.MaxMotorTorque, "dbox2d: WheelJointDef.MaxMotorTorque must be valid")
-	validQ(def.MotorSpeed, "dbox2d: WheelJointDef.MotorSpeed must be valid")
+	validQ(def.Hertz, "box2d: WheelJointDef.Hertz must be valid")
+	validQ(def.DampingRatio, "box2d: WheelJointDef.DampingRatio must be valid")
+	validQ(def.LowerTranslation, "box2d: WheelJointDef.LowerTranslation must be valid")
+	validQ(def.UpperTranslation, "box2d: WheelJointDef.UpperTranslation must be valid")
+	validQ(def.MaxMotorTorque, "box2d: WheelJointDef.MaxMotorTorque must be valid")
+	validQ(def.MotorSpeed, "box2d: WheelJointDef.MotorSpeed must be valid")
 	if def.UpperTranslation.Less(def.LowerTranslation) {
-		panic("dbox2d: WheelJointDef.LowerTranslation exceeds UpperTranslation")
+		panic("box2d: WheelJointDef.LowerTranslation exceeds UpperTranslation")
 	}
 
 	w, pair := createJoint(worldId, &def.Base, WheelJoint)
@@ -1530,11 +1530,11 @@ func destroyJointInternal(w *world, j *joint) {
 
 	if j.islandId != nullIndex {
 		if j.setIndex <= disabledSet {
-			panic("dbox2d: a joint in an island must be in a live set")
+			panic("box2d: a joint in an island must be in a live set")
 		}
 		unlinkJoint(w, j)
 	} else if j.setIndex > disabledSet {
-		panic("dbox2d: a joint in a live set must be in an island")
+		panic("box2d: a joint in a live set must be in an island")
 	}
 
 	// Remove joint from solver set that owns it
@@ -1553,7 +1553,7 @@ func destroyJointInternal(w *world, j *joint) {
 			movedId := movedJointSim.jointId
 			movedJoint := &w.joints[movedId]
 			if movedJoint.localIndex != movedIndex {
-				panic("dbox2d: the moved joint has the wrong local index")
+				panic("box2d: the moved joint has the wrong local index")
 			}
 			movedJoint.localIndex = localIndex
 		}
@@ -1624,7 +1624,7 @@ func prepareJoint(js *jointSim, context *stepContext) {
 	case RevoluteJoint:
 		prepareRevoluteJoint(js, context)
 	default:
-		panic("dbox2d: unknown joint type")
+		panic("box2d: unknown joint type")
 	}
 }
 
@@ -1649,7 +1649,7 @@ func warmStartJoint(js *jointSim, context *stepContext) {
 	case RevoluteJoint:
 		warmStartRevoluteJoint(js, context)
 	default:
-		panic("dbox2d: unknown joint type")
+		panic("box2d: unknown joint type")
 	}
 }
 
@@ -1674,7 +1674,7 @@ func solveJoint(js *jointSim, context *stepContext, useBias bool) {
 	case RevoluteJoint:
 		solveRevoluteJoint(js, context, useBias)
 	default:
-		panic("dbox2d: unknown joint type")
+		panic("box2d: unknown joint type")
 	}
 }
 
@@ -1789,7 +1789,7 @@ func prepareJointBodies(base *jointSim, context *stepContext) (bodySimA, bodySim
 	bodyA := &w.bodies[base.bodyIdA]
 	bodyB := &w.bodies[base.bodyIdB]
 	if bodyA.setIndex != awakeSet && bodyB.setIndex != awakeSet {
-		panic("dbox2d: neither body of the joint is awake")
+		panic("box2d: neither body of the joint is awake")
 	}
 	bodySimA = &w.solverSets[bodyA.setIndex].bodySims[bodyA.localIndex]
 	bodySimB = &w.solverSets[bodyB.setIndex].bodySims[bodyB.localIndex]

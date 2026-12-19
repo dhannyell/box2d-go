@@ -120,7 +120,7 @@ func appendType(l *cLayout, t reflect.Type, goBase uintptr, cursor int) int {
 		}
 		return start + sub.size
 	}
-	panic(fmt.Sprintf("dbox2d: the type %v has no C layout", t))
+	panic(fmt.Sprintf("box2d: the type %v has no C layout", t))
 }
 
 func appendPrim(l *cLayout, goBase uintptr, cursor, size int, isInt bool) int {
@@ -169,7 +169,7 @@ func orderedAppend(l *cLayout, t reflect.Type, goBase uintptr, items []cItem, cu
 		default:
 			f, ok := t.FieldByName(it.name)
 			if !ok {
-				panic("dbox2d: no field " + it.name + " in " + t.String())
+				panic("box2d: no field " + it.name + " in " + t.String())
 			}
 			if it.view != nil {
 				view := layoutOfType(it.view)

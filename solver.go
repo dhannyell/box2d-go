@@ -148,7 +148,7 @@ func integratePositionsTask(startIndex, endIndex int, context *stepContext) {
 	maxAngularSpeedSquared := maxAngularSpeed.Mul(maxAngularSpeed)
 
 	if endIndex < startIndex {
-		panic("dbox2d: the task range is inverted")
+		panic("box2d: the task range is inverted")
 	}
 
 	for i := startIndex; i < endIndex; i++ {
@@ -430,7 +430,7 @@ func solverMainTask(context *stepContext) {
 		context.atomicSyncBits.Store(math.MaxUint32)
 	}
 	if stageIndex+1 != len(stages) {
-		panic("dbox2d: the solver stage script is incomplete")
+		panic("box2d: the solver stage script is incomplete")
 	}
 }
 
@@ -524,7 +524,7 @@ func (ctx *continuousContext) queryCallback(_ int, userData uint64) bool {
 
 	sim := getBodySim(w, b)
 	if b.bodyType != StaticBody && fastBodySim.flags&bodyIsBullet == 0 {
-		panic("dbox2d: a fast body swept a moving body")
+		panic("box2d: a fast body swept a moving body")
 	}
 
 	// Skip bullets
@@ -637,7 +637,7 @@ func solveContinuous(w *world, bodySimIndex int, taskContext *taskContext, dt Q)
 	awake := &w.solverSets[awakeSet]
 	fastBodySim := &awake.bodySims[bodySimIndex]
 	if fastBodySim.flags&bodyIsFast == 0 {
-		panic("dbox2d: the continuous stage got a slow body")
+		panic("box2d: the continuous stage got a slow body")
 	}
 
 	// Re-center the sweep on the fast body so the TOI and the swept query stay in precision
@@ -807,12 +807,12 @@ func finalizeBodiesTask(startIndex, endIndex, workerIndex int, context *stepCont
 	invTimeStep := context.invDt
 
 	if endIndex > len(w.bodyMoveEvents) {
-		panic("dbox2d: the move events are not sized for the awake set")
+		panic("box2d: the move events are not sized for the awake set")
 	}
 	moveEvents := w.bodyMoveEvents
 
 	if endIndex < startIndex {
-		panic("dbox2d: the task range is inverted")
+		panic("box2d: the task range is inverted")
 	}
 
 	taskContext := &w.taskContexts[workerIndex]
@@ -832,10 +832,10 @@ func finalizeBodiesTask(startIndex, endIndex, workerIndex int, context *stepCont
 		omega := state.angularVelocity
 
 		if !IsValidVec2(v) {
-			panic("dbox2d: the linear velocity is not valid")
+			panic("box2d: the linear velocity is not valid")
 		}
 		if !IsValidQ(omega) {
-			panic("dbox2d: the angular velocity is not valid")
+			panic("box2d: the angular velocity is not valid")
 		}
 
 		sim.center = OffsetPos(sim.center, state.deltaPosition)
@@ -1012,7 +1012,7 @@ func partitionContacts(w *world, context *stepContext, colors *[graphColorCount]
 			}
 		}
 		if fitBase != fitStart+fitCounts[i] {
-			panic("dbox2d: the contact partition is inconsistent")
+			panic("box2d: the contact partition is inconsistent")
 		}
 		color.contacts = pointers[fitStart:fitBase:fitBase]
 		color.contacts32 = pointers[start32:base32:base32]
@@ -1169,7 +1169,7 @@ func buildSolverStages(w *world, context *stepContext, awakeBodyCount int) {
 		graphColorBlocks[c] = w.graphBlocks[colorBlockBase:graphBlockBase]
 	}
 	if graphBlockBase != graphBlockCount {
-		panic("dbox2d: the graph block table is incomplete")
+		panic("box2d: the graph block table is incomplete")
 	}
 
 	stageIndex := 0
@@ -1200,7 +1200,7 @@ func buildSolverStages(w *world, context *stepContext, awakeBodyCount int) {
 	setSolverStage(&w.solverStages[stageIndex], stageStoreImpulses, w.contactBlocks, nullIndex)
 	stageIndex += 1
 	if stageIndex != stageCount {
-		panic("dbox2d: the solver stage table is incomplete")
+		panic("box2d: the solver stage table is incomplete")
 	}
 
 	context.stages = w.solverStages
@@ -1373,7 +1373,7 @@ func solve(w *world, context *stepContext) {
 				jointId := 64*k + bits.TrailingZeros64(word)
 				j := &w.joints[jointId]
 				if j.setIndex != awakeSet {
-					panic("dbox2d: a joint event comes from a joint that is not awake")
+					panic("box2d: a joint event comes from a joint that is not awake")
 				}
 
 				w.jointEvents = append(w.jointEvents, JointEvent{
@@ -1394,7 +1394,7 @@ func solve(w *world, context *stepContext) {
 		hitEventsStart := time.Now()
 
 		if len(w.contactHitEvents) != 0 {
-			panic("dbox2d: the hit events are not clear")
+			panic("box2d: the hit events are not clear")
 		}
 
 		// Skip unless a worker flagged a hit event candidate in the store.
@@ -1429,7 +1429,7 @@ func solve(w *world, context *stepContext) {
 
 				contact := &w.contacts[contactId]
 				if contact.setIndex != awakeSet || contact.colorIndex == nullIndex {
-					panic("dbox2d: a hit event contact is not in the graph")
+					panic("box2d: a hit event contact is not in the graph")
 				}
 				cs := &colors[contact.colorIndex].contactSims[contact.localIndex]
 
@@ -1519,7 +1519,7 @@ func solve(w *world, context *stepContext) {
 				proxyKey := s.proxyKey
 				proxyId := proxyIdOf(proxyKey)
 				if proxyTypeOf(proxyKey) != DynamicBody {
-					panic("dbox2d: a bullet shape is not in the dynamic tree")
+					panic("box2d: a bullet shape is not in the dynamic tree")
 				}
 
 				// Double check containment because a bullet can have multiple
@@ -1566,7 +1566,7 @@ func solve(w *world, context *stepContext) {
 
 		// Collect split island candidate for the next time step. No need to split if sleeping is disabled.
 		if w.splitIslandId != nullIndex {
-			panic("dbox2d: the split candidate is not clear")
+			panic("box2d: the split candidate is not clear")
 		}
 		splitSleepTimer := QZero()
 		for i := range w.workerCount {
