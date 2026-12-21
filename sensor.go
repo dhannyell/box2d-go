@@ -118,6 +118,7 @@ func cmpShapeRefs(a, b shapeRef) int {
 func sensorTask(startIndex, endIndex, workerIndex int, context *stepContext) {
 	w := context.world
 	taskContext := &w.sensorTaskContexts[workerIndex]
+	queryStack := &w.taskContexts[workerIndex].queryStack
 
 	for sensorIndex := startIndex; sensorIndex < endIndex; sensorIndex++ {
 		s := &w.sensors[sensorIndex]
@@ -148,9 +149,9 @@ func sensorTask(startIndex, endIndex, workerIndex int, context *stepContext) {
 
 			queryBounds := sensorShape.aabb
 			maskBits := sensorShape.filter.MaskBits
-			w.broadPhase.trees[StaticBody].overlapAABB(queryBounds, maskBits, callback)
-			w.broadPhase.trees[KinematicBody].overlapAABB(queryBounds, maskBits, callback)
-			w.broadPhase.trees[DynamicBody].overlapAABB(queryBounds, maskBits, callback)
+			w.broadPhase.trees[StaticBody].overlapAABBStack(queryStack, queryBounds, maskBits, false, callback)
+			w.broadPhase.trees[KinematicBody].overlapAABBStack(queryStack, queryBounds, maskBits, false, callback)
+			w.broadPhase.trees[DynamicBody].overlapAABBStack(queryStack, queryBounds, maskBits, false, callback)
 		}
 
 		// slices.SortFunc keeps the step free of allocations; sort.Slice
