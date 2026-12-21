@@ -1,5 +1,9 @@
 package b2
 
+// The generated twins of math.go, aabb.go and contact_solver.go.
+//go:generate go run ./tools/q32gen
+//go:generate go run ./tools/floatgen
+
 // Scalar is what the short constructors accept: a Go integer or float, for
 // a literal or a value the caller computed, and Q itself, so a value that is
 // already on the scalar grid passes through unchanged.

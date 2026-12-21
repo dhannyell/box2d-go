@@ -1,8 +1,9 @@
-package b2
+// This file builds in fixed mode only: tools/floatgen writes its float
+// twin, contact_solver_float.go, and tools/q32gen writes
+// contact_solver_q32.go.
+//go:build box2d_fixed
 
-// The fixed build also solves contacts on the Q32 grid, with the same code:
-// contact_solver_q32.go is generated from this file.
-//go:generate go run ./tools/q32gen
+package b2
 
 // contact separation for sub-stepping
 // s = s0 + dot(cB + rB - cA - rA, normal)

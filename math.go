@@ -1,3 +1,7 @@
+// This file builds in fixed mode only: tools/floatgen writes its float
+// twin, math_float.go.
+//go:build box2d_fixed
+
 package b2
 
 // relativeCos returns the cosine of the angle between two rotations. It
