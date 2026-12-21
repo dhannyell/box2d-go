@@ -273,13 +273,13 @@ minima, and each figure is a geometric mean over the seven scenes.
 
 | Workers | Port over reference | Reference speedup | Port speedup | Reference efficiency | Port efficiency |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1.85x | 1.00x | 1.00x | 100% | 100% |
-| 2 | 1.68x | 1.72x | 1.88x | 86% | 94% |
-| 4 | 1.70x | 2.87x | 3.12x | 72% | 78% |
-| 8 | 1.88x | 4.13x | 4.05x | 52% | 51% |
+| 1 | 1.76x | 1.00x | 1.00x | 100% | 100% |
+| 2 | 1.63x | 1.73x | 1.87x | 86% | 93% |
+| 4 | 1.65x | 2.91x | 3.10x | 73% | 77% |
+| 8 | 1.81x | 4.19x | 4.08x | 52% | 51% |
 
-The per-scene ratios at one worker run 1.52x to 2.12x; at eight they run
-1.74x to 2.04x. The contact stages are close to the reference: in
+The per-scene ratios at one worker run 1.46x to 2.06x; at eight they run
+1.71x to 1.95x. The contact stages are close to the reference: in
 `large_pyramid` at one worker the relax stage takes 187 ms against 167 ms.
 Most of the remaining gap is contact preparation, impulse storage, the
 broad phase and the narrow phase.
@@ -293,10 +293,10 @@ unchanged between the two versions: `joint_grid`, `large_pyramid`, `rain`,
 
 | Workers | v3.2 port over v3.1.1 port |
 | ---: | ---: |
-| 1 | 0.70x |
-| 2 | 0.68x |
-| 4 | 0.68x |
-| 8 | 0.71x |
+| 1 | 0.67x |
+| 2 | 0.65x |
+| 4 | 0.66x |
+| 8 | 0.68x |
 
 Over the same five scenes Box2D v3.2 takes 0.51x of the solver time of
 v3.1.1 at one worker and 0.48x at eight.
@@ -314,7 +314,7 @@ in the same order, so they round as the Go code does. A test runs each kernel
 against its Go counterpart on random input and requires the same bits.
 
 Measured on an AMD Ryzen 7 5800X3D, Windows/amd64, sixteen logical cores,
-GCC 13.2.0, Go 1.27.0, three repeats.
+GCC 13.2.0, Go 1.27.0, the best of three rounds of three repeats.
 
 ### Running the comparison
 

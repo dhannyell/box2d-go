@@ -182,32 +182,33 @@ compare two files that did not use the same clock.
 ## Measured
 
 AMD Ryzen 7 5800X3D, Windows/amd64, sixteen logical cores, GCC 13.2.0,
-Go 1.27.0, three repeats, Box2D v3.2.0 against the v3.2 port. Solver ms is
-the sum of the per-step minima, which is the number that compares the two
-solvers.
+Go 1.27.0, Box2D v3.2.0 against the v3.2 port. Solver ms is the sum of the
+per-step minima, which is the number that compares the two solvers. Each
+scene keeps its best of three rounds of three repeats, and the order of the
+arms rotates between rounds.
 
 | workers | port over reference | reference over its x1 | port over its x1 | reference efficiency | port efficiency |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1.85x | 1.00x | 1.00x | 100% | 100% |
-| 2 | 1.68x | 1.72x | 1.88x | 86% | 94% |
-| 4 | 1.70x | 2.87x | 3.12x | 72% | 78% |
-| 8 | 1.88x | 4.13x | 4.05x | 52% | 51% |
+| 1 | 1.76x | 1.00x | 1.00x | 100% | 100% |
+| 2 | 1.63x | 1.73x | 1.87x | 86% | 93% |
+| 4 | 1.65x | 2.91x | 3.10x | 73% | 77% |
+| 8 | 1.81x | 4.19x | 4.08x | 52% | 51% |
 
 Every figure is a geometric mean over the seven scenes: ratios compose by
 multiplication, so an arithmetic mean of them is biased upward. At one worker
-the per-scene ratios run 1.52x to 2.12x; at eight they run 1.74x to 2.04x.
+the per-scene ratios run 1.46x to 2.06x; at eight they run 1.71x to 1.95x.
 
 Solver ms at eight workers:
 
 | scene | bodies | c-avx2 ms | go-avx2 ms | ratio |
 | --- | ---: | ---: | ---: | ---: |
-| joint_grid | 10000 | 443 | 803 | 1.81x |
-| large_pyramid | 5051 | 188 | 347 | 1.84x |
-| many_pyramids | 22001 | 200 | 347 | 1.74x |
-| rain | 1 | 1303 | 2426 | 1.86x |
-| smash | 9601 | 263 | 536 | 2.04x |
-| spinner | 6078 | 1905 | 3813 | 2.00x |
-| tumbler | 2026 | 305 | 570 | 1.87x |
+| joint_grid | 10000 | 439 | 752 | 1.71x |
+| large_pyramid | 5051 | 186 | 328 | 1.76x |
+| many_pyramids | 22001 | 187 | 329 | 1.76x |
+| rain | 1 | 1263 | 2398 | 1.90x |
+| smash | 9601 | 260 | 479 | 1.84x |
+| spinner | 6078 | 1906 | 3718 | 1.95x |
+| tumbler | 2026 | 304 | 536 | 1.76x |
 
 The v3.1.1 sweep, Box2D v3.1.1 against the v1.0.0 port, put the port at 1.35x
 on one worker and 1.29x on eight. Box2D v3.2 takes about half the solver
@@ -216,11 +217,10 @@ the two sweeps do not compare; the port itself got faster. `benchscale`
 refuses `spinner` across the versions because its body count changed.
 
 `benchcmp` prints a repeat spread per scene and marks a scene noisy past five
-percent. At three repeats on this machine every scene sits under four
-percent at one and two workers; at four, `many_pyramids` runs eight percent
-and `tumbler` six; at eight, `spinner` runs fifteen and three more scenes
-five to nine. Treat a single scene inside a noisy band as indicative and
-the geometric mean as the result.
+percent. Within one round the worst scene spreads nine percent at one
+worker, five at two, twelve at four and twenty at eight. The geometric mean
+of the ratios moves under three percent between rounds. Treat a single scene
+inside a noisy band as indicative and the geometric mean as the result.
 
 An earlier sweep on a busier machine put the eight-worker ratio at 1.55x and
 the port's efficiency below the reference's. Nothing in the port changed
