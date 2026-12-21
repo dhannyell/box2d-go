@@ -17,6 +17,12 @@ DATA ·laneConstNegOne+16(SB)/8, $0xbf800000bf800000
 DATA ·laneConstNegOne+24(SB)/8, $0xbf800000bf800000
 GLOBL ·laneConstNegOne(SB), RODATA|NOPTR, $32
 
+DATA ·laneConstOne+0(SB)/8, $0x3f8000003f800000
+DATA ·laneConstOne+8(SB)/8, $0x3f8000003f800000
+DATA ·laneConstOne+16(SB)/8, $0x3f8000003f800000
+DATA ·laneConstOne+24(SB)/8, $0x3f8000003f800000
+GLOBL ·laneConstOne(SB), RODATA|NOPTR, $32
+
 DATA ·laneConstGroup+0(SB)/8, $0
 DATA ·laneConstGroup+8(SB)/8, $0
 DATA ·laneConstGroup+16(SB)/8, $0
@@ -40,6 +46,18 @@ DATA ·laneConstIdentityRow+8(SB)/8, $0
 DATA ·laneConstIdentityRow+16(SB)/8, $0
 DATA ·laneConstIdentityRow+24(SB)/8, $0x3f80000000000000
 GLOBL ·laneConstIdentityRow(SB), RODATA|NOPTR, $32
+
+DATA ·laneConstBits+0(SB)/4, $1
+DATA ·laneConstBits+4(SB)/4, $2
+DATA ·laneConstBits+8(SB)/4, $4
+DATA ·laneConstBits+12(SB)/4, $8
+DATA ·laneConstBits+16(SB)/4, $16
+DATA ·laneConstBits+20(SB)/4, $32
+DATA ·laneConstBits+24(SB)/4, $64
+DATA ·laneConstBits+28(SB)/4, $128
+GLOBL ·laneConstBits(SB), RODATA|NOPTR, $32
+
+GLOBL ·laneConstContact(SB), RODATA|NOPTR, $contactSim__size
 
 
 // func solveContactsWideAVX2(c *contactConstraintWide, n int, states *bodyState, invH float32)
@@ -2696,5 +2714,1016 @@ pushContactsWideAVX2_next:
 	DECQ SI
 	JNE pushContactsWideAVX2_loop
 pushContactsWideAVX2_done:
+	VZEROUPPER
+	RET
+
+// func applyRestitutionWideAVX2(c *contactConstraintWide, n int, states *bodyState, invH, negThreshold float32, allLanes int32)
+TEXT ·applyRestitutionWideAVX2(SB), 0, $704-36
+	MOVQ c+0(FP), CX
+	MOVQ n+8(FP), SI
+	MOVQ states+16(FP), DI
+	VBROADCASTSS invH+24(FP), Y0
+	VMOVUPS Y0, 0(SP)
+	VBROADCASTSS negThreshold+28(FP), Y0
+	VMOVUPS Y0, 64(SP)
+	VBROADCASTSS allLanes+32(FP), Y0
+	VMOVUPS Y0, 96(SP)
+	LEAQ ·laneConstIdentityRow(SB), DX
+	LEAQ 32(SP), R8
+	TESTQ SI, SI
+	JLE applyRestitutionWideAVX2_done
+applyRestitutionWideAVX2_loop:
+	VMOVUPS (contactConstraintWide_restitution)(CX), Y0
+	VXORPS Y1, Y1, Y1
+	VCMPPS $4, Y1, Y0, Y0
+	VMOVMSKPS Y0, AX
+	ORL allLanes+32(FP), AX
+	TESTL AX, AX
+	JE applyRestitutionWideAVX2_next
+	XORL R10, R10
+	TESTL $0x0f, AX
+	SETNE R10B
+	XORL R11, R11
+	TESTL $0xf0, AX
+	SETNE R11B
+	LEAQ (R10)(R11*2), R9
+	SHLQ $5, R9
+	LEAQ ·laneConstGroup(SB), BX
+	ADDQ BX, R9
+	DECQ R10
+	DECQ R11
+	MOVQ (contactConstraintWide_indexA+0)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y0
+	MOVQ (contactConstraintWide_indexA+8)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y1
+	MOVQ (contactConstraintWide_indexA+16)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y2
+	MOVQ (contactConstraintWide_indexA+24)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y3
+	MOVQ (contactConstraintWide_indexA+32)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y4
+	MOVQ (contactConstraintWide_indexA+40)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y5
+	MOVQ (contactConstraintWide_indexA+48)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y6
+	MOVQ (contactConstraintWide_indexA+56)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y7
+	VSHUFPS $0x44, Y1, Y0, Y8
+	VSHUFPS $0xee, Y1, Y0, Y0
+	VSHUFPS $0x44, Y3, Y2, Y1
+	VSHUFPS $0xee, Y3, Y2, Y2
+	VSHUFPS $0x44, Y5, Y4, Y3
+	VSHUFPS $0xee, Y5, Y4, Y4
+	VSHUFPS $0x44, Y7, Y6, Y5
+	VSHUFPS $0xee, Y7, Y6, Y6
+	VSHUFPS $0x88, Y1, Y8, Y7
+	VSHUFPS $0xdd, Y1, Y8, Y1
+	VSHUFPS $0x88, Y2, Y0, Y8
+	VSHUFPS $0xdd, Y2, Y0, Y0
+	VSHUFPS $0x88, Y5, Y3, Y2
+	VSHUFPS $0xdd, Y5, Y3, Y3
+	VSHUFPS $0x88, Y6, Y4, Y5
+	VSHUFPS $0xdd, Y6, Y4, Y4
+	VPERM2F128 $0x20, Y2, Y7, Y6
+	VPERM2F128 $0x20, Y3, Y1, Y9
+	VPERM2F128 $0x20, Y5, Y8, Y10
+	VPERM2F128 $0x20, Y4, Y0, Y11
+	VPERM2F128 $0x31, Y2, Y7, Y2
+	VPERM2F128 $0x31, Y3, Y1, Y1
+	VPERM2F128 $0x31, Y5, Y8, Y3
+	VPERM2F128 $0x31, Y4, Y0, Y0
+	MOVQ (contactConstraintWide_indexB+0)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y4
+	MOVQ (contactConstraintWide_indexB+8)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y5
+	MOVQ (contactConstraintWide_indexB+16)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y7
+	MOVQ (contactConstraintWide_indexB+24)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y8
+	MOVQ (contactConstraintWide_indexB+32)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y12
+	MOVQ (contactConstraintWide_indexB+40)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y13
+	MOVQ (contactConstraintWide_indexB+48)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y14
+	MOVQ (contactConstraintWide_indexB+56)(CX), AX
+	MOVQ AX, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ DX, AX
+	VMOVUPS (AX), Y15
+	VMOVUPS Y11, 128(SP)
+	VSHUFPS $0x44, Y5, Y4, Y11
+	VSHUFPS $0xee, Y5, Y4, Y4
+	VSHUFPS $0x44, Y8, Y7, Y5
+	VSHUFPS $0xee, Y8, Y7, Y7
+	VSHUFPS $0x44, Y13, Y12, Y8
+	VSHUFPS $0xee, Y13, Y12, Y12
+	VSHUFPS $0x44, Y15, Y14, Y13
+	VSHUFPS $0xee, Y15, Y14, Y14
+	VSHUFPS $0x88, Y5, Y11, Y15
+	VSHUFPS $0xdd, Y5, Y11, Y5
+	VSHUFPS $0x88, Y7, Y4, Y11
+	VSHUFPS $0xdd, Y7, Y4, Y4
+	VSHUFPS $0x88, Y13, Y8, Y7
+	VSHUFPS $0xdd, Y13, Y8, Y8
+	VSHUFPS $0x88, Y14, Y12, Y13
+	VSHUFPS $0xdd, Y14, Y12, Y12
+	VPERM2F128 $0x20, Y7, Y15, Y14
+	VMOVUPS Y9, 160(SP)
+	VPERM2F128 $0x20, Y8, Y5, Y9
+	VMOVUPS Y9, 192(SP)
+	VPERM2F128 $0x20, Y13, Y11, Y9
+	VMOVUPS Y6, 224(SP)
+	VPERM2F128 $0x20, Y12, Y4, Y6
+	VPERM2F128 $0x31, Y7, Y15, Y7
+	VPERM2F128 $0x31, Y8, Y5, Y5
+	VPERM2F128 $0x31, Y13, Y11, Y8
+	VPERM2F128 $0x31, Y12, Y4, Y4
+	VSUBPS Y2, Y7, Y11
+	VSUBPS Y1, Y5, Y12
+	VMOVUPS (contactConstraintWide_restitution)(CX), Y13
+	VCMPPS $30, ·laneConstZero(SB), Y13, Y15
+	VMOVUPS Y5, 256(SP)
+	VORPS 96(SP), Y15, Y5
+	VMOVUPS Y7, 288(SP)
+	VANDPS (contactConstraintWide_points+contactPointWide_normalMass)(CX), Y5, Y7
+	VMOVUPS Y6, 320(SP)
+	VMOVUPS (contactConstraintWide_points+contactPointWide_totalNormalImpulse)(CX), Y6
+	VMOVUPS Y1, 352(SP)
+	VSUBPS (contactConstraintWide_points+contactPointWide_restitutionImpulse)(CX), Y6, Y1
+	VMOVUPS Y2, 384(SP)
+	VMOVUPS 64(SP), Y2
+	VMOVUPS Y5, 416(SP)
+	VCMPPS $30, (contactConstraintWide_points+contactPointWide_relativeVelocity)(CX), Y2, Y5
+	VANDPS Y5, Y15, Y5
+	VMOVUPS Y15, 448(SP)
+	VCMPPS $30, ·laneConstZero(SB), Y1, Y15
+	VANDPS Y15, Y5, Y5
+	VMULPS (contactConstraintWide_points+contactPointWide_anchorA+vec2W_x)(CX), Y0, Y15
+	VMULPS (contactConstraintWide_points+contactPointWide_anchorA+vec2W_y)(CX), Y3, Y2
+	VSUBPS Y2, Y15, Y2
+	VMULPS (contactConstraintWide_points+contactPointWide_anchorA+vec2W_x)(CX), Y3, Y15
+	VMOVUPS Y3, 480(SP)
+	VMULPS (contactConstraintWide_points+contactPointWide_anchorA+vec2W_y)(CX), Y0, Y3
+	VADDPS Y3, Y15, Y3
+	VMULPS (contactConstraintWide_points+contactPointWide_anchorB+vec2W_x)(CX), Y4, Y15
+	VMOVUPS Y0, 512(SP)
+	VMULPS (contactConstraintWide_points+contactPointWide_anchorB+vec2W_y)(CX), Y8, Y0
+	VSUBPS Y0, Y15, Y0
+	VMULPS (contactConstraintWide_points+contactPointWide_anchorB+vec2W_x)(CX), Y8, Y15
+	VMOVUPS Y8, 544(SP)
+	VMULPS (contactConstraintWide_points+contactPointWide_anchorB+vec2W_y)(CX), Y4, Y8
+	VADDPS Y8, Y15, Y8
+	VSUBPS Y2, Y0, Y0
+	VADDPS Y0, Y11, Y0
+	VMOVUPS (contactConstraintWide_normal+vec2W_x)(CX), Y2
+	VMULPS Y0, Y2, Y0
+	VSUBPS Y3, Y8, Y3
+	VADDPS Y3, Y12, Y3
+	VMOVUPS (contactConstraintWide_normal+vec2W_y)(CX), Y8
+	VMULPS Y3, Y8, Y3
+	VADDPS Y3, Y0, Y0
+	VADDPS (contactConstraintWide_points+contactPointWide_baseSeparation)(CX), Y0, Y0
+	VMULPS (contactConstraintWide_points+contactPointWide_relativeVelocity)(CX), Y13, Y3
+	VMULPS 0(SP), Y0, Y0
+	VMAXPS ·laneConstZero(SB), Y0, Y0
+	VBLENDVPS Y5, Y3, Y0, Y0
+	VMULPS (contactConstraintWide_points+contactPointWide_anchorB+vec2W_y)(CX), Y9, Y3
+	VSUBPS Y3, Y14, Y3
+	VMULPS (contactConstraintWide_points+contactPointWide_anchorA+vec2W_y)(CX), Y10, Y15
+	VMOVUPS Y12, 576(SP)
+	VMOVUPS 224(SP), Y12
+	VSUBPS Y15, Y12, Y15
+	VSUBPS Y15, Y3, Y3
+	VMULPS (contactConstraintWide_points+contactPointWide_anchorB+vec2W_x)(CX), Y9, Y15
+	VMOVUPS Y11, 608(SP)
+	VMOVUPS 192(SP), Y11
+	VADDPS Y15, Y11, Y15
+	VMOVUPS Y4, 640(SP)
+	VMULPS (contactConstraintWide_points+contactPointWide_anchorA+vec2W_x)(CX), Y10, Y4
+	VMOVUPS Y9, 672(SP)
+	VMOVUPS 160(SP), Y9
+	VADDPS Y4, Y9, Y4
+	VSUBPS Y4, Y15, Y4
+	VMULPS Y2, Y3, Y3
+	VMULPS Y8, Y4, Y4
+	VADDPS Y4, Y3, Y3
+	VADDPS Y0, Y3, Y0
+	VMULPS Y0, Y7, Y0
+	VMOVUPS (contactConstraintWide_points+contactPointWide_normalImpulse)(CX), Y4
+	VSUBPS Y0, Y4, Y0
+	VMOVUPS ·laneConstZero(SB), Y15
+	VMAXPS Y0, Y15, Y0
+	VSUBPS Y4, Y0, Y0
+	VMAXPS Y0, Y15, Y11
+	VMULPS Y3, Y7, Y3
+	VMULPS ·laneConstNegOne(SB), Y3, Y3
+	VMAXPS Y3, Y15, Y3
+	VMINPS Y3, Y11, Y3
+	VADDPS Y3, Y1, Y1
+	VMULPS Y1, Y13, Y1
+	VSUBPS (contactConstraintWide_points+contactPointWide_restitutionImpulse)(CX), Y1, Y1
+	VMAXPS Y1, Y15, Y1
+	VADDPS Y1, Y3, Y1
+	VMINPS Y0, Y1, Y1
+	VBLENDVPS Y5, Y1, Y0, Y0
+	VADDPS Y0, Y4, Y1
+	VMOVUPS (R9), Y5
+	VBLENDVPS Y5, Y1, Y4, Y1
+	VMOVUPS Y1, (contactConstraintWide_points+contactPointWide_normalImpulse)(CX)
+	VSUBPS Y3, Y0, Y1
+	VMOVUPS (contactConstraintWide_points+contactPointWide_restitutionImpulse)(CX), Y3
+	VADDPS Y1, Y3, Y1
+	VBLENDVPS Y5, Y1, Y3, Y1
+	VMOVUPS Y1, (contactConstraintWide_points+contactPointWide_restitutionImpulse)(CX)
+	VADDPS Y0, Y6, Y1
+	VBLENDVPS Y5, Y1, Y6, Y1
+	VMOVUPS Y1, (contactConstraintWide_points+contactPointWide_totalNormalImpulse)(CX)
+	VMULPS Y2, Y0, Y1
+	VMULPS Y8, Y0, Y0
+	VMOVUPS (contactConstraintWide_invMassA)(CX), Y3
+	VMULPS Y1, Y3, Y4
+	VSUBPS Y4, Y12, Y4
+	VMULPS Y0, Y3, Y6
+	VSUBPS Y6, Y9, Y6
+	VMOVUPS (contactConstraintWide_points+contactPointWide_anchorA+vec2W_x)(CX), Y7
+	VMULPS Y0, Y7, Y7
+	VMOVUPS (contactConstraintWide_points+contactPointWide_anchorA+vec2W_y)(CX), Y9
+	VMULPS Y1, Y9, Y9
+	VSUBPS Y9, Y7, Y7
+	VMOVUPS (contactConstraintWide_invIA)(CX), Y9
+	VMULPS Y7, Y9, Y7
+	VSUBPS Y7, Y10, Y7
+	VMOVUPS (contactConstraintWide_invMassB)(CX), Y10
+	VMULPS Y1, Y10, Y11
+	VADDPS Y11, Y14, Y11
+	VMULPS Y0, Y10, Y12
+	VMOVUPS 192(SP), Y14
+	VADDPS Y12, Y14, Y12
+	VMOVUPS (contactConstraintWide_points+contactPointWide_anchorB+vec2W_x)(CX), Y14
+	VMULPS Y0, Y14, Y0
+	VMOVUPS (contactConstraintWide_points+contactPointWide_anchorB+vec2W_y)(CX), Y14
+	VMULPS Y1, Y14, Y1
+	VSUBPS Y1, Y0, Y0
+	VMOVUPS (contactConstraintWide_invIB)(CX), Y1
+	VMULPS Y0, Y1, Y0
+	VMOVUPS 672(SP), Y14
+	VADDPS Y0, Y14, Y0
+	VMOVUPS 416(SP), Y14
+	VANDPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_normalMass)(CX), Y14, Y14
+	VMOVUPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_totalNormalImpulse)(CX), Y1
+	VSUBPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_restitutionImpulse)(CX), Y1, Y10
+	VMOVUPS 64(SP), Y9
+	VCMPPS $30, (contactConstraintWide_points+contactPointWide__size+contactPointWide_relativeVelocity)(CX), Y9, Y9
+	VMOVUPS 448(SP), Y3
+	VANDPS Y9, Y3, Y3
+	VCMPPS $30, Y15, Y10, Y9
+	VANDPS Y9, Y3, Y3
+	VMOVUPS 512(SP), Y9
+	VMULPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorA+vec2W_x)(CX), Y9, Y1
+	VMOVUPS 480(SP), Y5
+	VMOVUPS Y10, 448(SP)
+	VMULPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorA+vec2W_y)(CX), Y5, Y10
+	VSUBPS Y10, Y1, Y1
+	VMULPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorA+vec2W_x)(CX), Y5, Y10
+	VMULPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorA+vec2W_y)(CX), Y9, Y5
+	VADDPS Y5, Y10, Y5
+	VMOVUPS 640(SP), Y10
+	VMULPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorB+vec2W_x)(CX), Y10, Y9
+	VMOVUPS Y14, 416(SP)
+	VMOVUPS 544(SP), Y14
+	VMOVUPS Y6, 672(SP)
+	VMULPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorB+vec2W_y)(CX), Y14, Y6
+	VSUBPS Y6, Y9, Y6
+	VMULPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorB+vec2W_x)(CX), Y14, Y9
+	VMULPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorB+vec2W_y)(CX), Y10, Y14
+	VADDPS Y14, Y9, Y9
+	VSUBPS Y1, Y6, Y1
+	VMOVUPS 608(SP), Y6
+	VADDPS Y1, Y6, Y1
+	VMULPS Y1, Y2, Y1
+	VSUBPS Y5, Y9, Y5
+	VMOVUPS 576(SP), Y6
+	VADDPS Y5, Y6, Y5
+	VMULPS Y5, Y8, Y5
+	VADDPS Y5, Y1, Y1
+	VADDPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_baseSeparation)(CX), Y1, Y1
+	VMULPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_relativeVelocity)(CX), Y13, Y5
+	VMULPS 0(SP), Y1, Y1
+	VMAXPS Y15, Y1, Y1
+	VBLENDVPS Y3, Y5, Y1, Y1
+	VMULPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorB+vec2W_y)(CX), Y0, Y5
+	VSUBPS Y5, Y11, Y5
+	VMULPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorA+vec2W_y)(CX), Y7, Y6
+	VSUBPS Y6, Y4, Y6
+	VSUBPS Y6, Y5, Y5
+	VMULPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorB+vec2W_x)(CX), Y0, Y6
+	VADDPS Y6, Y12, Y6
+	VMULPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorA+vec2W_x)(CX), Y7, Y9
+	VMOVUPS 672(SP), Y14
+	VADDPS Y9, Y14, Y9
+	VSUBPS Y9, Y6, Y6
+	VMULPS Y2, Y5, Y5
+	VMULPS Y8, Y6, Y6
+	VADDPS Y6, Y5, Y5
+	VADDPS Y1, Y5, Y1
+	VMOVUPS 416(SP), Y6
+	VMULPS Y1, Y6, Y1
+	VMOVUPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_normalImpulse)(CX), Y9
+	VSUBPS Y1, Y9, Y1
+	VMAXPS Y1, Y15, Y1
+	VSUBPS Y9, Y1, Y1
+	VMAXPS Y1, Y15, Y10
+	VMULPS Y5, Y6, Y5
+	VMULPS ·laneConstNegOne(SB), Y5, Y5
+	VMAXPS Y5, Y15, Y5
+	VMINPS Y5, Y10, Y5
+	VMOVUPS 448(SP), Y6
+	VADDPS Y5, Y6, Y6
+	VMULPS Y6, Y13, Y6
+	VSUBPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_restitutionImpulse)(CX), Y6, Y6
+	VMAXPS Y6, Y15, Y6
+	VADDPS Y6, Y5, Y6
+	VMINPS Y1, Y6, Y6
+	VBLENDVPS Y3, Y6, Y1, Y1
+	VADDPS Y1, Y9, Y3
+	VMOVUPS (R9), Y6
+	VBLENDVPS Y6, Y3, Y9, Y3
+	VMOVUPS Y3, (contactConstraintWide_points+contactPointWide__size+contactPointWide_normalImpulse)(CX)
+	VSUBPS Y5, Y1, Y3
+	VMOVUPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_restitutionImpulse)(CX), Y5
+	VADDPS Y3, Y5, Y3
+	VBLENDVPS Y6, Y3, Y5, Y3
+	VMOVUPS Y3, (contactConstraintWide_points+contactPointWide__size+contactPointWide_restitutionImpulse)(CX)
+	VMOVUPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_totalNormalImpulse)(CX), Y3
+	VADDPS Y1, Y3, Y5
+	VBLENDVPS Y6, Y5, Y3, Y3
+	VMOVUPS Y3, (contactConstraintWide_points+contactPointWide__size+contactPointWide_totalNormalImpulse)(CX)
+	VMULPS Y2, Y1, Y2
+	VMULPS Y8, Y1, Y1
+	VMOVUPS (contactConstraintWide_invMassA)(CX), Y3
+	VMULPS Y2, Y3, Y5
+	VSUBPS Y5, Y4, Y4
+	VMULPS Y1, Y3, Y3
+	VSUBPS Y3, Y14, Y3
+	VMOVUPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorA+vec2W_x)(CX), Y5
+	VMULPS Y1, Y5, Y5
+	VMOVUPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorA+vec2W_y)(CX), Y6
+	VMULPS Y2, Y6, Y6
+	VSUBPS Y6, Y5, Y5
+	VMOVUPS (contactConstraintWide_invIA)(CX), Y6
+	VMULPS Y5, Y6, Y5
+	VSUBPS Y5, Y7, Y5
+	VMOVUPS (contactConstraintWide_invMassB)(CX), Y6
+	VMULPS Y2, Y6, Y7
+	VADDPS Y7, Y11, Y7
+	VMULPS Y1, Y6, Y6
+	VADDPS Y6, Y12, Y6
+	VMOVUPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorB+vec2W_x)(CX), Y8
+	VMULPS Y1, Y8, Y1
+	VMOVUPS (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorB+vec2W_y)(CX), Y8
+	VMULPS Y2, Y8, Y2
+	VSUBPS Y2, Y1, Y1
+	VMOVUPS (contactConstraintWide_invIB)(CX), Y2
+	VMULPS Y1, Y2, Y1
+	VADDPS Y1, Y0, Y0
+	VSHUFPS $0x44, Y3, Y4, Y1
+	VSHUFPS $0xee, Y3, Y4, Y2
+	VSHUFPS $0x44, 128(SP), Y5, Y3
+	VSHUFPS $0xee, 128(SP), Y5, Y4
+	VMOVUPS 384(SP), Y5
+	VSHUFPS $0x44, 352(SP), Y5, Y8
+	VSHUFPS $0xee, 352(SP), Y5, Y5
+	VMOVUPS 480(SP), Y9
+	VSHUFPS $0x44, 512(SP), Y9, Y10
+	VSHUFPS $0xee, 512(SP), Y9, Y9
+	VSHUFPS $0x88, Y3, Y1, Y11
+	VSHUFPS $0xdd, Y3, Y1, Y1
+	VSHUFPS $0x88, Y4, Y2, Y3
+	VSHUFPS $0xdd, Y4, Y2, Y2
+	VSHUFPS $0x88, Y10, Y8, Y4
+	VSHUFPS $0xdd, Y10, Y8, Y8
+	VSHUFPS $0x88, Y9, Y5, Y10
+	VSHUFPS $0xdd, Y9, Y5, Y5
+	VPERM2F128 $0x20, Y4, Y11, Y9
+	VPERM2F128 $0x20, Y8, Y1, Y12
+	VPERM2F128 $0x20, Y10, Y3, Y13
+	VPERM2F128 $0x20, Y5, Y2, Y14
+	VPERM2F128 $0x31, Y4, Y11, Y4
+	VPERM2F128 $0x31, Y8, Y1, Y1
+	VPERM2F128 $0x31, Y10, Y3, Y3
+	VPERM2F128 $0x31, Y5, Y2, Y2
+	MOVQ (contactConstraintWide_storeA+0)(CX), AX
+	MOVQ AX, BX
+	ORQ R10, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y9, (AX)
+	MOVQ (contactConstraintWide_storeA+8)(CX), AX
+	MOVQ AX, BX
+	ORQ R10, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y12, (AX)
+	MOVQ (contactConstraintWide_storeA+16)(CX), AX
+	MOVQ AX, BX
+	ORQ R10, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y13, (AX)
+	MOVQ (contactConstraintWide_storeA+24)(CX), AX
+	MOVQ AX, BX
+	ORQ R10, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y14, (AX)
+	MOVQ (contactConstraintWide_storeA+32)(CX), AX
+	MOVQ AX, BX
+	ORQ R11, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y4, (AX)
+	MOVQ (contactConstraintWide_storeA+40)(CX), AX
+	MOVQ AX, BX
+	ORQ R11, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y1, (AX)
+	MOVQ (contactConstraintWide_storeA+48)(CX), AX
+	MOVQ AX, BX
+	ORQ R11, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y3, (AX)
+	MOVQ (contactConstraintWide_storeA+56)(CX), AX
+	MOVQ AX, BX
+	ORQ R11, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y2, (AX)
+	VSHUFPS $0x44, Y6, Y7, Y1
+	VSHUFPS $0xee, Y6, Y7, Y2
+	VSHUFPS $0x44, 320(SP), Y0, Y3
+	VSHUFPS $0xee, 320(SP), Y0, Y0
+	VMOVUPS 288(SP), Y4
+	VSHUFPS $0x44, 256(SP), Y4, Y5
+	VSHUFPS $0xee, 256(SP), Y4, Y4
+	VMOVUPS 544(SP), Y6
+	VSHUFPS $0x44, 640(SP), Y6, Y7
+	VSHUFPS $0xee, 640(SP), Y6, Y6
+	VSHUFPS $0x88, Y3, Y1, Y8
+	VSHUFPS $0xdd, Y3, Y1, Y1
+	VSHUFPS $0x88, Y0, Y2, Y3
+	VSHUFPS $0xdd, Y0, Y2, Y0
+	VSHUFPS $0x88, Y7, Y5, Y2
+	VSHUFPS $0xdd, Y7, Y5, Y5
+	VSHUFPS $0x88, Y6, Y4, Y7
+	VSHUFPS $0xdd, Y6, Y4, Y4
+	VPERM2F128 $0x20, Y2, Y8, Y6
+	VPERM2F128 $0x20, Y5, Y1, Y9
+	VPERM2F128 $0x20, Y7, Y3, Y10
+	VPERM2F128 $0x20, Y4, Y0, Y11
+	VPERM2F128 $0x31, Y2, Y8, Y2
+	VPERM2F128 $0x31, Y5, Y1, Y1
+	VPERM2F128 $0x31, Y7, Y3, Y3
+	VPERM2F128 $0x31, Y4, Y0, Y0
+	MOVQ (contactConstraintWide_storeB+0)(CX), AX
+	MOVQ AX, BX
+	ORQ R10, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y6, (AX)
+	MOVQ (contactConstraintWide_storeB+8)(CX), AX
+	MOVQ AX, BX
+	ORQ R10, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y9, (AX)
+	MOVQ (contactConstraintWide_storeB+16)(CX), AX
+	MOVQ AX, BX
+	ORQ R10, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y10, (AX)
+	MOVQ (contactConstraintWide_storeB+24)(CX), AX
+	MOVQ AX, BX
+	ORQ R10, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y11, (AX)
+	MOVQ (contactConstraintWide_storeB+32)(CX), AX
+	MOVQ AX, BX
+	ORQ R11, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y2, (AX)
+	MOVQ (contactConstraintWide_storeB+40)(CX), AX
+	MOVQ AX, BX
+	ORQ R11, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y1, (AX)
+	MOVQ (contactConstraintWide_storeB+48)(CX), AX
+	MOVQ AX, BX
+	ORQ R11, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y3, (AX)
+	MOVQ (contactConstraintWide_storeB+56)(CX), AX
+	MOVQ AX, BX
+	ORQ R11, BX
+	SHLQ $5, AX
+	ADDQ DI, AX
+	CMPQ BX, $-1
+	CMOVQEQ R8, AX
+	VMOVUPS Y0, (AX)
+applyRestitutionWideAVX2_next:
+	ADDQ $contactConstraintWide__size, CX
+	DECQ SI
+	JNE applyRestitutionWideAVX2_loop
+applyRestitutionWideAVX2_done:
+	VZEROUPPER
+	RET
+
+// func prepareContactWideAVX2(c *contactConstraintWide, contacts **contactSim, warmStartScale float32, onePoint, twoPoints int32)
+TEXT ·prepareContactWideAVX2(SB), 0, $192-28
+	MOVQ c+0(FP), CX
+	MOVQ contacts+8(FP), DI
+	VBROADCASTSS warmStartScale+16(FP), Y0
+	VMOVUPS Y0, 0(SP)
+	VMOVDQU ·laneConstBits(SB), Y1
+	VBROADCASTSS onePoint+20(FP), Y0
+	VPAND Y1, Y0, Y0
+	VPCMPEQD Y1, Y0, Y0
+	VMOVDQU Y0, 64(SP)
+	VBROADCASTSS twoPoints+24(FP), Y0
+	VPAND Y1, Y0, Y0
+	VPCMPEQD Y1, Y0, Y0
+	VMOVDQU Y0, 96(SP)
+	LEAQ ·laneConstContact(SB), DX
+	MOVQ 0(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_invMassA+0)(AX), Y0
+	MOVQ 8(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_invMassA+0)(AX), Y1
+	MOVQ 16(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_invMassA+0)(AX), Y2
+	MOVQ 24(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_invMassA+0)(AX), Y3
+	MOVQ 32(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_invMassA+0)(AX), Y4
+	MOVQ 40(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_invMassA+0)(AX), Y5
+	MOVQ 48(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_invMassA+0)(AX), Y6
+	MOVQ 56(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_invMassA+0)(AX), Y7
+	VSHUFPS $0x44, Y1, Y0, Y8
+	VSHUFPS $0xee, Y1, Y0, Y0
+	VSHUFPS $0x44, Y3, Y2, Y1
+	VSHUFPS $0xee, Y3, Y2, Y2
+	VSHUFPS $0x44, Y5, Y4, Y3
+	VSHUFPS $0xee, Y5, Y4, Y4
+	VSHUFPS $0x44, Y7, Y6, Y5
+	VSHUFPS $0xee, Y7, Y6, Y6
+	VSHUFPS $0x88, Y1, Y8, Y7
+	VSHUFPS $0xdd, Y1, Y8, Y1
+	VSHUFPS $0x88, Y2, Y0, Y8
+	VSHUFPS $0xdd, Y2, Y0, Y0
+	VSHUFPS $0x88, Y5, Y3, Y2
+	VSHUFPS $0xdd, Y5, Y3, Y3
+	VSHUFPS $0x88, Y6, Y4, Y5
+	VSHUFPS $0xdd, Y6, Y4, Y4
+	VPERM2F128 $0x20, Y2, Y7, Y6
+	VPERM2F128 $0x20, Y3, Y1, Y9
+	VPERM2F128 $0x20, Y5, Y8, Y10
+	VPERM2F128 $0x20, Y4, Y0, Y11
+	VPERM2F128 $0x31, Y2, Y7, Y2
+	VPERM2F128 $0x31, Y3, Y1, Y1
+	VPERM2F128 $0x31, Y5, Y8, Y3
+	VPERM2F128 $0x31, Y4, Y0, Y0
+	VMOVUPS Y6, (contactConstraintWide_invMassA)(CX)
+	VMOVUPS Y9, (contactConstraintWide_invIA)(CX)
+	VMOVUPS Y10, (contactConstraintWide_invMassB)(CX)
+	VMOVUPS Y11, (contactConstraintWide_invIB)(CX)
+	VMOVUPS Y2, (contactConstraintWide_normal+vec2W_x)(CX)
+	VMOVUPS Y1, (contactConstraintWide_normal+vec2W_y)(CX)
+	VMOVUPS 0(SP), Y0
+	VMULPS Y3, Y0, Y3
+	VMOVUPS Y3, (contactConstraintWide_rollingImpulse)(CX)
+	VADDPS Y11, Y9, Y3
+	VCMPPS $30, ·laneConstZero(SB), Y3, Y4
+	VMOVUPS ·laneConstOne(SB), Y5
+	VDIVPS Y3, Y5, Y3
+	VANDPS Y3, Y4, Y3
+	VMOVUPS Y3, (contactConstraintWide_rollingMass)(CX)
+	MOVQ 0(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_friction+0)(AX), Y3
+	MOVQ 32(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VINSERTF128 $1, (contactSim_friction+0)(AX), Y3, Y3
+	MOVQ 8(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_friction+0)(AX), Y4
+	MOVQ 40(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VINSERTF128 $1, (contactSim_friction+0)(AX), Y4, Y4
+	MOVQ 16(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_friction+0)(AX), Y7
+	MOVQ 48(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VINSERTF128 $1, (contactSim_friction+0)(AX), Y7, Y7
+	MOVQ 24(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_friction+0)(AX), Y8
+	MOVQ 56(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VINSERTF128 $1, (contactSim_friction+0)(AX), Y8, Y8
+	VSHUFPS $0x44, Y4, Y3, Y12
+	VSHUFPS $0x44, Y8, Y7, Y13
+	VSHUFPS $0xee, Y4, Y3, Y3
+	VSHUFPS $0xee, Y8, Y7, Y4
+	VSHUFPS $0x88, Y13, Y12, Y7
+	VMOVUPS Y7, (contactConstraintWide_friction)(CX)
+	VSHUFPS $0xdd, Y13, Y12, Y7
+	VMOVUPS Y7, (contactConstraintWide_restitution)(CX)
+	VSHUFPS $0x88, Y4, Y3, Y7
+	VMOVUPS Y7, (contactConstraintWide_rollingResistance)(CX)
+	VSHUFPS $0xdd, Y4, Y3, Y3
+	VMOVUPS Y3, (contactConstraintWide_tangentSpeed)(CX)
+	VMULPS ·laneConstNegOne(SB), Y2, Y3
+	VADDPS Y10, Y6, Y4
+	MOVQ 0(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+0)(AX), Y6
+	MOVQ 8(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+0)(AX), Y7
+	MOVQ 16(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+0)(AX), Y8
+	MOVQ 24(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+0)(AX), Y10
+	MOVQ 32(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+0)(AX), Y12
+	MOVQ 40(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+0)(AX), Y13
+	MOVQ 48(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+0)(AX), Y14
+	MOVQ 56(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+0)(AX), Y15
+	VMOVUPS Y3, 128(SP)
+	VSHUFPS $0x44, Y7, Y6, Y3
+	VSHUFPS $0xee, Y7, Y6, Y6
+	VSHUFPS $0x44, Y10, Y8, Y7
+	VSHUFPS $0xee, Y10, Y8, Y8
+	VSHUFPS $0x44, Y13, Y12, Y10
+	VSHUFPS $0xee, Y13, Y12, Y12
+	VSHUFPS $0x44, Y15, Y14, Y13
+	VSHUFPS $0xee, Y15, Y14, Y14
+	VSHUFPS $0x88, Y7, Y3, Y15
+	VSHUFPS $0xdd, Y7, Y3, Y3
+	VSHUFPS $0x88, Y8, Y6, Y7
+	VSHUFPS $0xdd, Y8, Y6, Y6
+	VSHUFPS $0x88, Y13, Y10, Y8
+	VSHUFPS $0xdd, Y13, Y10, Y10
+	VSHUFPS $0x88, Y14, Y12, Y13
+	VSHUFPS $0xdd, Y14, Y12, Y12
+	VPERM2F128 $0x20, Y8, Y15, Y14
+	VPERM2F128 $0x20, Y10, Y3, Y5
+	VPERM2F128 $0x20, Y13, Y7, Y11
+	VMOVUPS Y4, 160(SP)
+	VPERM2F128 $0x20, Y12, Y6, Y4
+	VPERM2F128 $0x31, Y8, Y15, Y8
+	VPERM2F128 $0x31, Y10, Y3, Y3
+	VPERM2F128 $0x31, Y13, Y7, Y7
+	VPERM2F128 $0x31, Y12, Y6, Y6
+	VANDPS 64(SP), Y14, Y6
+	VMOVUPS Y6, (contactConstraintWide_points+contactPointWide_anchorA+vec2W_x)(CX)
+	VANDPS 64(SP), Y5, Y6
+	VMOVUPS Y6, (contactConstraintWide_points+contactPointWide_anchorA+vec2W_y)(CX)
+	VANDPS 64(SP), Y11, Y6
+	VMOVUPS Y6, (contactConstraintWide_points+contactPointWide_anchorB+vec2W_x)(CX)
+	VANDPS 64(SP), Y4, Y6
+	VMOVUPS Y6, (contactConstraintWide_points+contactPointWide_anchorB+vec2W_y)(CX)
+	VSUBPS Y14, Y11, Y6
+	VMULPS Y2, Y6, Y6
+	VSUBPS Y5, Y4, Y10
+	VMULPS Y1, Y10, Y10
+	VADDPS Y10, Y6, Y6
+	VSUBPS Y6, Y8, Y6
+	VANDPS 64(SP), Y6, Y6
+	VMOVUPS Y6, (contactConstraintWide_points+contactPointWide_baseSeparation)(CX)
+	VMULPS Y3, Y0, Y3
+	VANDPS 64(SP), Y3, Y3
+	VMOVUPS Y3, (contactConstraintWide_points+contactPointWide_normalImpulse)(CX)
+	VMULPS Y7, Y0, Y3
+	VANDPS 64(SP), Y3, Y3
+	VMOVUPS Y3, (contactConstraintWide_points+contactPointWide_tangentImpulse)(CX)
+	VMOVUPS ·laneConstZero(SB), Y3
+	VMOVUPS Y3, (contactConstraintWide_points+contactPointWide_relativeVelocity)(CX)
+	VMOVUPS Y3, (contactConstraintWide_points+contactPointWide_restitutionImpulse)(CX)
+	VMOVUPS Y3, (contactConstraintWide_points+contactPointWide_totalNormalImpulse)(CX)
+	VMULPS Y1, Y14, Y6
+	VMULPS Y2, Y5, Y7
+	VSUBPS Y7, Y6, Y6
+	VMULPS Y1, Y11, Y7
+	VMULPS Y2, Y4, Y8
+	VSUBPS Y8, Y7, Y7
+	VMULPS Y6, Y6, Y6
+	VMULPS Y6, Y9, Y6
+	VMOVUPS 160(SP), Y8
+	VADDPS Y6, Y8, Y6
+	VMULPS Y7, Y7, Y7
+	VMOVUPS (contactConstraintWide_invIB)(CX), Y10
+	VMULPS Y7, Y10, Y7
+	VADDPS Y7, Y6, Y6
+	VCMPPS $30, Y3, Y6, Y7
+	VMOVUPS ·laneConstOne(SB), Y12
+	VDIVPS Y6, Y12, Y6
+	VANDPS Y6, Y7, Y6
+	VANDPS 64(SP), Y6, Y6
+	VMOVUPS Y6, (contactConstraintWide_points+contactPointWide_normalMass)(CX)
+	VMULPS 128(SP), Y14, Y6
+	VMULPS Y1, Y5, Y5
+	VSUBPS Y5, Y6, Y5
+	VMULPS 128(SP), Y11, Y6
+	VMULPS Y1, Y4, Y4
+	VSUBPS Y4, Y6, Y4
+	VMULPS Y5, Y5, Y5
+	VMULPS Y5, Y9, Y5
+	VADDPS Y5, Y8, Y5
+	VMULPS Y4, Y4, Y4
+	VMULPS Y4, Y10, Y4
+	VADDPS Y4, Y5, Y4
+	VCMPPS $30, Y3, Y4, Y5
+	VDIVPS Y4, Y12, Y4
+	VANDPS Y4, Y5, Y4
+	VANDPS 64(SP), Y4, Y4
+	VMOVUPS Y4, (contactConstraintWide_points+contactPointWide_tangentMass)(CX)
+	MOVQ 0(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+ManifoldPoint__size+0)(AX), Y4
+	MOVQ 8(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+ManifoldPoint__size+0)(AX), Y5
+	MOVQ 16(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+ManifoldPoint__size+0)(AX), Y6
+	MOVQ 24(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+ManifoldPoint__size+0)(AX), Y7
+	MOVQ 32(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+ManifoldPoint__size+0)(AX), Y11
+	MOVQ 40(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+ManifoldPoint__size+0)(AX), Y13
+	MOVQ 48(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+ManifoldPoint__size+0)(AX), Y14
+	MOVQ 56(DI), AX
+	TESTQ AX, AX
+	CMOVQEQ DX, AX
+	VMOVUPS (contactSim_manifold+Manifold_Points+ManifoldPoint__size+0)(AX), Y15
+	VSHUFPS $0x44, Y5, Y4, Y12
+	VSHUFPS $0xee, Y5, Y4, Y4
+	VSHUFPS $0x44, Y7, Y6, Y5
+	VSHUFPS $0xee, Y7, Y6, Y6
+	VSHUFPS $0x44, Y13, Y11, Y7
+	VSHUFPS $0xee, Y13, Y11, Y11
+	VSHUFPS $0x44, Y15, Y14, Y13
+	VSHUFPS $0xee, Y15, Y14, Y14
+	VSHUFPS $0x88, Y5, Y12, Y15
+	VSHUFPS $0xdd, Y5, Y12, Y5
+	VSHUFPS $0x88, Y6, Y4, Y12
+	VSHUFPS $0xdd, Y6, Y4, Y4
+	VSHUFPS $0x88, Y13, Y7, Y6
+	VSHUFPS $0xdd, Y13, Y7, Y7
+	VSHUFPS $0x88, Y14, Y11, Y13
+	VSHUFPS $0xdd, Y14, Y11, Y11
+	VPERM2F128 $0x20, Y6, Y15, Y14
+	VPERM2F128 $0x20, Y7, Y5, Y10
+	VPERM2F128 $0x20, Y13, Y12, Y8
+	VPERM2F128 $0x20, Y11, Y4, Y9
+	VPERM2F128 $0x31, Y6, Y15, Y6
+	VPERM2F128 $0x31, Y7, Y5, Y5
+	VPERM2F128 $0x31, Y13, Y12, Y7
+	VPERM2F128 $0x31, Y11, Y4, Y4
+	VANDPS 96(SP), Y14, Y4
+	VMOVUPS Y4, (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorA+vec2W_x)(CX)
+	VANDPS 96(SP), Y10, Y4
+	VMOVUPS Y4, (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorA+vec2W_y)(CX)
+	VANDPS 96(SP), Y8, Y4
+	VMOVUPS Y4, (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorB+vec2W_x)(CX)
+	VANDPS 96(SP), Y9, Y4
+	VMOVUPS Y4, (contactConstraintWide_points+contactPointWide__size+contactPointWide_anchorB+vec2W_y)(CX)
+	VSUBPS Y14, Y8, Y4
+	VMULPS Y2, Y4, Y4
+	VSUBPS Y10, Y9, Y11
+	VMULPS Y1, Y11, Y11
+	VADDPS Y11, Y4, Y4
+	VSUBPS Y4, Y6, Y4
+	VANDPS 96(SP), Y4, Y4
+	VMOVUPS Y4, (contactConstraintWide_points+contactPointWide__size+contactPointWide_baseSeparation)(CX)
+	VMULPS Y5, Y0, Y4
+	VANDPS 96(SP), Y4, Y4
+	VMOVUPS Y4, (contactConstraintWide_points+contactPointWide__size+contactPointWide_normalImpulse)(CX)
+	VMULPS Y7, Y0, Y0
+	VANDPS 96(SP), Y0, Y0
+	VMOVUPS Y0, (contactConstraintWide_points+contactPointWide__size+contactPointWide_tangentImpulse)(CX)
+	VMOVUPS Y3, (contactConstraintWide_points+contactPointWide__size+contactPointWide_relativeVelocity)(CX)
+	VMOVUPS Y3, (contactConstraintWide_points+contactPointWide__size+contactPointWide_restitutionImpulse)(CX)
+	VMOVUPS Y3, (contactConstraintWide_points+contactPointWide__size+contactPointWide_totalNormalImpulse)(CX)
+	VMULPS Y1, Y14, Y0
+	VMULPS Y2, Y10, Y4
+	VSUBPS Y4, Y0, Y0
+	VMULPS Y1, Y8, Y4
+	VMULPS Y2, Y9, Y2
+	VSUBPS Y2, Y4, Y2
+	VMULPS Y0, Y0, Y0
+	VMOVUPS (contactConstraintWide_invIA)(CX), Y4
+	VMULPS Y0, Y4, Y0
+	VMOVUPS 160(SP), Y5
+	VADDPS Y0, Y5, Y0
+	VMULPS Y2, Y2, Y2
+	VMOVUPS (contactConstraintWide_invIB)(CX), Y6
+	VMULPS Y2, Y6, Y2
+	VADDPS Y2, Y0, Y0
+	VCMPPS $30, Y3, Y0, Y2
+	VMOVUPS ·laneConstOne(SB), Y7
+	VDIVPS Y0, Y7, Y0
+	VANDPS Y0, Y2, Y0
+	VANDPS 96(SP), Y0, Y0
+	VMOVUPS Y0, (contactConstraintWide_points+contactPointWide__size+contactPointWide_normalMass)(CX)
+	VMULPS 128(SP), Y14, Y0
+	VMULPS Y1, Y10, Y2
+	VSUBPS Y2, Y0, Y0
+	VMULPS 128(SP), Y8, Y2
+	VMULPS Y1, Y9, Y1
+	VSUBPS Y1, Y2, Y1
+	VMULPS Y0, Y0, Y0
+	VMULPS Y0, Y4, Y0
+	VADDPS Y0, Y5, Y0
+	VMULPS Y1, Y1, Y1
+	VMULPS Y1, Y6, Y1
+	VADDPS Y1, Y0, Y0
+	VCMPPS $30, Y3, Y0, Y1
+	VDIVPS Y0, Y7, Y0
+	VANDPS Y0, Y1, Y0
+	VANDPS 96(SP), Y0, Y0
+	VMOVUPS Y0, (contactConstraintWide_points+contactPointWide__size+contactPointWide_tangentMass)(CX)
 	VZEROUPPER
 	RET

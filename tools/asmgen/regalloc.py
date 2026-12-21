@@ -77,6 +77,10 @@ class Kernel:
         """Run GP code, then load a vector from operand into a register."""
         return self._op('VMOVUPS ' + operand + ', {d}', [], [], pre=pre)
 
+    def insert_high(self, a, pre, operand):
+        """Run GP code, then replace the high half of a with four floats."""
+        return self._op('VINSERTF128 $1, ' + operand + ', {s0}, {d}', [a], [0], pre=pre)
+
     def store(self, a, operand, home=True):
         """Store a to operand; afterwards operand holds a valid copy of a."""
         self._op('VMOVUPS {s0}, ' + operand, [a], [0], dst=False)

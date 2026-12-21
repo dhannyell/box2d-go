@@ -16,3 +16,18 @@ func warmStartContactsTaskWideAsm(startIndex, endIndex int, context *stepContext
 func pushContactsTaskWideAsm(startIndex, endIndex int, context *stepContext, colorIndex int) {
 	pushContactsTaskWide(startIndex, endIndex, context, colorIndex)
 }
+
+// applyRestitutionTaskWideAsm falls back to the Go restitution stage.
+func applyRestitutionTaskWideAsm(startIndex, endIndex int, context *stepContext, colorIndex int) {
+	applyRestitutionTaskWide(startIndex, endIndex, context, colorIndex)
+}
+
+// prepareContactsTaskWideAsm falls back to the Go prepare stage.
+func prepareContactsTaskWideAsm(startIndex, endIndex int, context *stepContext) {
+	prepareContactsTaskWide(startIndex, endIndex, context)
+}
+
+// storeImpulsesTaskWideInPlace falls back to the store stage with staging.
+func storeImpulsesTaskWideInPlace(startIndex, endIndex int, context *stepContext, workerIndex int) {
+	storeImpulsesTaskWide(startIndex, endIndex, context, workerIndex)
+}
