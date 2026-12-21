@@ -69,7 +69,7 @@ func Generate(src []byte) ([]byte, error) {
 	}
 	file.Decls = decls
 
-	// The generate directive stays in the source file only.
+	// The build constraint and its note stay in the source file only.
 	var comments []*ast.CommentGroup
 	for _, group := range file.Comments {
 		if !dropped[group] && !hasDirective(group) {
@@ -106,11 +106,11 @@ func isDispatch(name string) bool {
 	return strings.HasSuffix(name, "Task") || strings.Contains(name, "Overflow")
 }
 
-// hasDirective reports whether a comment group holds a go:generate line.
+// hasDirective reports whether a comment group holds a go: directive.
 // CommentGroup.Text drops directive lines, so this reads the raw comments.
 func hasDirective(group *ast.CommentGroup) bool {
 	for _, c := range group.List {
-		if strings.HasPrefix(c.Text, "//go:generate") {
+		if strings.HasPrefix(c.Text, "//go:") {
 			return true
 		}
 	}

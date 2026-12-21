@@ -1,3 +1,7 @@
+// This file builds in fixed mode only: tools/floatgen writes its float
+// twin, aabb_float.go.
+//go:build box2d_fixed
+
 package b2
 
 // AABB is an axis-aligned bounding box.

@@ -110,56 +110,56 @@ func RotIdentity() Rot { return Rot{Sin: QZero(), Cos: QOne()} }
 
 // MakeRot returns the rotation by the angle t, in turns.
 func MakeRot(t Q) Rot {
-	x := t.Sub(t.Round())
-	return makeRotRadians(x.Mul(floatTau))
+	x := Q{t.v - t.Round().v}
+	return makeRotRadians(Q{float32(x.v * floatTau.v)})
 }
 
 // makeRotRadians is b2ComputeCosSin after its unwind: the rotation by the
 // angle radians, in [-pi, pi].
 func makeRotRadians(radians Q) Rot {
-	pi2 := floatPi.Mul(floatPi)
+	pi2 := Q{float32(floatPi.v * floatPi.v)}
 	var c Q
-	if radians.Less(QHalf().Neg().Mul(floatPi)) {
-		y := radians.Add(floatPi)
-		y2 := y.Mul(y)
-		c = pi2.Sub(QFromInt(4).Mul(y2)).Neg().Div(pi2.Add(y2))
-	} else if radians.Greater(QHalf().Mul(floatPi)) {
-		y := radians.Sub(floatPi)
-		y2 := y.Mul(y)
-		c = pi2.Sub(QFromInt(4).Mul(y2)).Neg().Div(pi2.Add(y2))
+	if radians.v < float32(-0.5*floatPi.v) {
+		y := Q{radians.v + floatPi.v}
+		y2 := Q{float32(y.v * y.v)}
+		c = Q{float32(-(pi2.v - float32(4*y2.v)) / (pi2.v + y2.v))}
+	} else if radians.v > float32(0.5*floatPi.v) {
+		y := Q{radians.v - floatPi.v}
+		y2 := Q{float32(y.v * y.v)}
+		c = Q{float32(-(pi2.v - float32(4*y2.v)) / (pi2.v + y2.v))}
 	} else {
-		y2 := radians.Mul(radians)
-		c = pi2.Sub(QFromInt(4).Mul(y2)).Div(pi2.Add(y2))
+		y2 := Q{float32(radians.v * radians.v)}
+		c = Q{float32((pi2.v - float32(4*y2.v)) / (pi2.v + y2.v))}
 	}
 
 	var s Q
-	if radians.Less(QZero()) {
-		y := radians.Add(floatPi)
-		p := floatPi.Sub(y)
-		numerator := QFromInt(16).Neg().Mul(y).Mul(p)
-		denominator := QFromInt(5).Mul(pi2).Sub(QFromInt(4).Mul(y).Mul(p))
-		s = numerator.Div(denominator)
+	if radians.v < 0 {
+		y := Q{radians.v + floatPi.v}
+		p := Q{floatPi.v - y.v}
+		numerator := Q{float32(float32(-16*y.v) * p.v)}
+		denominator := Q{float32(5*pi2.v) - float32(float32(4*y.v)*p.v)}
+		s = Q{float32(numerator.v / denominator.v)}
 	} else {
-		p := floatPi.Sub(radians)
-		numerator := QFromInt(16).Mul(radians).Mul(p)
-		denominator := QFromInt(5).Mul(pi2).Sub(QFromInt(4).Mul(radians).Mul(p))
-		s = numerator.Div(denominator)
+		p := Q{floatPi.v - radians.v}
+		numerator := Q{float32(float32(16*radians.v) * p.v)}
+		denominator := Q{float32(5*pi2.v) - float32(float32(4*radians.v)*p.v)}
+		s = Q{float32(numerator.v / denominator.v)}
 	}
 
-	mag := s.Mul(s).Add(c.Mul(c)).Sqrt()
+	mag := Q{float32(s.v*s.v) + float32(c.v*c.v)}.Sqrt()
 	invMag := QZero()
-	if mag.Greater(QZero()) {
-		invMag = QOne().Div(mag)
+	if mag.v > 0 {
+		invMag = Q{float32(1 / mag.v)}
 	}
-	return Rot{Sin: s.Mul(invMag), Cos: c.Mul(invMag)}
+	return Rot{Sin: Q{float32(s.v * invMag.v)}, Cos: Q{float32(c.v * invMag.v)}}
 }
 
 // atan2Turns returns the angle of (x, y), in turns.
-func atan2Turns(y, x Q) Q { return atan2Radians(y, x).Div(floatTau) }
+func atan2Turns(y, x Q) Q { return Q{float32(atan2Radians(y, x).v / floatTau.v)} }
 
 // atan2Radians is b2Atan2: the angle of (x, y), in radians.
 func atan2Radians(y, x Q) Q {
-	if x.Eq(QZero()) && y.Eq(QZero()) {
+	if x.v == 0 && y.v == 0 {
 		return QZero()
 	}
 
@@ -167,24 +167,24 @@ func atan2Radians(y, x Q) Q {
 	ay := y.Abs()
 	mx := ay.Max(ax)
 	mn := ay.Min(ax)
-	a := mn.Div(mx)
+	a := Q{float32(mn.v / mx.v)}
 
-	s := a.Mul(a)
-	c := s.Mul(a)
-	q := s.Mul(s)
-	r := Q{0.024840285}.Mul(q).Add(Q{0.18681418})
-	t := Q{-0.094097948}.Mul(q).Sub(Q{0.33213072})
-	r = r.Mul(s).Add(t)
-	r = r.Mul(c).Add(a)
+	s := Q{float32(a.v * a.v)}
+	c := Q{float32(s.v * a.v)}
+	q := Q{float32(s.v * s.v)}
+	r := Q{float32(0.024840285*q.v) + 0.18681418}
+	t := Q{float32(-0.094097948*q.v) - 0.33213072}
+	r = Q{float32(r.v*s.v) + t.v}
+	r = Q{float32(r.v*c.v) + a.v}
 
-	if ay.Greater(ax) {
-		r = Q{1.57079637}.Sub(r)
+	if ay.v > ax.v {
+		r = Q{1.57079637 - r.v}
 	}
-	if x.Less(QZero()) {
-		r = Q{3.14159274}.Sub(r)
+	if x.v < 0 {
+		r = Q{3.14159274 - r.v}
 	}
-	if y.Less(QZero()) {
-		r = r.Neg()
+	if y.v < 0 {
+		r = Q{-r.v}
 	}
 	return r
 }
@@ -193,17 +193,17 @@ func atan2Radians(y, x Q) Q {
 // motor speed in the angle unit of the mode (D-004). Float mode keeps
 // radians, the unit of the reference, so each joint computes its errors as
 // the reference does. The API converts from turns and back.
-func angleFromTurns(t Q) Q { return t.Mul(floatTau) }
+func angleFromTurns(t Q) Q { return Q{float32(t.v * floatTau.v)} }
 
-func angleToTurns(a Q) Q { return a.Div(floatTau) }
+func angleToTurns(a Q) Q { return Q{float32(a.v / floatTau.v)} }
 
 func angleRadians(a Q) Q { return a }
 
 // relativeAngle is b2RelativeAngle(a, b): the angle of b relative to a,
 // b - a, in radians.
 func relativeAngle(a, b Rot) Q {
-	s := a.Cos.Mul(b.Sin).Sub(a.Sin.Mul(b.Cos))
-	c := a.Cos.Mul(b.Cos).Add(a.Sin.Mul(b.Sin))
+	s := Q{float32(a.Cos.v*b.Sin.v) - float32(a.Sin.v*b.Cos.v)}
+	c := Q{float32(a.Cos.v*b.Cos.v) + float32(a.Sin.v*b.Sin.v)}
 	return atan2Radians(s, c)
 }
 
@@ -320,27 +320,27 @@ func (q Q) String() string {
 
 // Add returns the component-wise sum of two vectors.
 func (v Vec2) Add(o Vec2) Vec2 {
-	return Vec2{X: v.X.Add(o.X), Y: v.Y.Add(o.Y)}
+	return Vec2{X: Q{v.X.v + o.X.v}, Y: Q{v.Y.v + o.Y.v}}
 }
 
 // Sub returns the component-wise difference of two vectors.
 func (v Vec2) Sub(o Vec2) Vec2 {
-	return Vec2{X: v.X.Sub(o.X), Y: v.Y.Sub(o.Y)}
+	return Vec2{X: Q{v.X.v - o.X.v}, Y: Q{v.Y.v - o.Y.v}}
 }
 
 // Mul returns v scaled by s.
 func (v Vec2) Mul(s Q) Vec2 {
-	return Vec2{X: v.X.Mul(s), Y: v.Y.Mul(s)}
+	return Vec2{X: Q{float32(v.X.v * s.v)}, Y: Q{float32(v.Y.v * s.v)}}
 }
 
 // Div returns v divided by s.
 func (v Vec2) Div(s Q) Vec2 {
-	return Vec2{X: v.X.Div(s), Y: v.Y.Div(s)}
+	return Vec2{X: Q{float32(v.X.v / s.v)}, Y: Q{float32(v.Y.v / s.v)}}
 }
 
 // Dot returns the dot product of two vectors.
 func (v Vec2) Dot(o Vec2) Q {
-	return v.X.Mul(o.X).Add(v.Y.Mul(o.Y))
+	return Q{float32(v.X.v*o.X.v) + float32(v.Y.v*o.Y.v)}
 }
 
 // LenSq returns the squared length of the vector.
@@ -354,9 +354,9 @@ func (v Vec2) Len() Q { return v.LenSq().Sqrt() }
 // vector, as b2Normalize does.
 func (v Vec2) Normalize() Vec2 {
 	lengthSquared := v.LenSq()
-	if normalizeFloor.Less(lengthSquared) {
-		s := QOne().Div(lengthSquared.Sqrt())
-		return Vec2{X: s.Mul(v.X), Y: s.Mul(v.Y)}
+	if normalizeFloor.v < lengthSquared.v {
+		s := Q{float32(1 / lengthSquared.Sqrt().v)}
+		return Vec2{X: Q{float32(s.v * v.X.v)}, Y: Q{float32(s.v * v.Y.v)}}
 	}
 	return Vec2{}
 }
@@ -365,10 +365,10 @@ func (v Vec2) Normalize() Vec2 {
 // floor of Normalize the length is zero too.
 func getLengthAndNormalize(v Vec2) (Q, Vec2) {
 	lengthSquared := v.LenSq()
-	if normalizeFloor.Less(lengthSquared) {
+	if normalizeFloor.v < lengthSquared.v {
 		length := lengthSquared.Sqrt()
-		s := QOne().Div(length)
-		return length, Vec2{X: s.Mul(v.X), Y: s.Mul(v.Y)}
+		s := Q{float32(1 / length.v)}
+		return length, Vec2{X: Q{float32(s.v * v.X.v)}, Y: Q{float32(s.v * v.Y.v)}}
 	}
 	return QZero(), Vec2{}
 }
@@ -387,54 +387,54 @@ func (v Vec2) Lerp(target Vec2, t Q) Vec2 {
 // Apply rotates the vector v by r.
 func (r Rot) Apply(v Vec2) Vec2 {
 	return Vec2{
-		X: r.Cos.Mul(v.X).Sub(r.Sin.Mul(v.Y)),
-		Y: r.Sin.Mul(v.X).Add(r.Cos.Mul(v.Y)),
+		X: Q{float32(r.Cos.v*v.X.v) - float32(r.Sin.v*v.Y.v)},
+		Y: Q{float32(r.Sin.v*v.X.v) + float32(r.Cos.v*v.Y.v)},
 	}
 }
 
 // Mul composes the rotations: the result rotates by r then by o.
 func (r Rot) Mul(o Rot) Rot {
 	return Rot{
-		Sin: r.Sin.Mul(o.Cos).Add(r.Cos.Mul(o.Sin)),
-		Cos: r.Cos.Mul(o.Cos).Sub(r.Sin.Mul(o.Sin)),
+		Sin: Q{float32(r.Sin.v*o.Cos.v) + float32(r.Cos.v*o.Sin.v)},
+		Cos: Q{float32(r.Cos.v*o.Cos.v) - float32(r.Sin.v*o.Sin.v)},
 	}
 }
 
 // Normalize rescales r to unit length. A zero r returns a zero rotation.
 func (r Rot) Normalize() Rot {
-	mag := r.Sin.Mul(r.Sin).Add(r.Cos.Mul(r.Cos)).Sqrt()
+	mag := Q{float32(r.Sin.v*r.Sin.v) + float32(r.Cos.v*r.Cos.v)}.Sqrt()
 	invMag := QZero()
-	if mag.Greater(QZero()) {
-		invMag = QOne().Div(mag)
+	if mag.v > 0 {
+		invMag = Q{float32(1 / mag.v)}
 	}
-	return Rot{Sin: r.Sin.Mul(invMag), Cos: r.Cos.Mul(invMag)}
+	return Rot{Sin: Q{float32(r.Sin.v * invMag.v)}, Cos: Q{float32(r.Cos.v * invMag.v)}}
 }
 
 // recip scales by the reciprocal of a denominator. Float mode rounds the
 // reciprocal once and multiplies by it, as the reference does (D-006).
 type recip struct{ inv Q }
 
-func makeRecip(d Q) recip { return recip{inv: QOne().Div(d)} }
+func makeRecip(d Q) recip { return recip{inv: Q{float32(1 / d.v)}} }
 
-func (r recip) scale(x Q) Q { return x.Mul(r.inv) }
+func (r recip) scale(x Q) Q { return Q{float32(x.v * r.inv.v)} }
 
 func (r recip) scaleVec(v Vec2) Vec2 { return v.Mul(r.inv) }
 
 // belowEpsilon reports whether a non-negative x is below the rounding noise
 // of the float32 format.
-func belowEpsilon(x Q) bool { return x.Less(scalarEpsilon) }
+func belowEpsilon(x Q) bool { return x.v < scalarEpsilon.v }
 
 // belowEpsilonSq reports whether a squared length is below float32 rounding
 // noise.
-func belowEpsilonSq(x Q) bool { return x.Less(scalarEpsilonSq) }
+func belowEpsilonSq(x Q) bool { return x.v < scalarEpsilonSq.v }
 
 // belowNormalizeFloor reports whether a squared length is below
 // 1000 * FLT_MIN, the floor of b2Normalize.
-func belowNormalizeFloor(x Q) bool { return x.Less(normalizeFloor) }
+func belowNormalizeFloor(x Q) bool { return x.v < normalizeFloor.v }
 
 // sensorOverlaps reports whether a sensor overlap distance is below the
 // float32 sensor threshold.
-func sensorOverlaps(distance Q) bool { return distance.Less(sensorOverlapDistance) }
+func sensorOverlaps(distance Q) bool { return distance.v < sensorOverlapDistance.v }
 
 // IsValidQ reports whether a is finite in the float32 format.
 func IsValidQ(a Q) bool {
@@ -471,12 +471,14 @@ func qaFrom(x Q) qa { return x }
 
 func (q Q) toQ() Q { return q }
 
-func (q Q) widen() Q { return q }
+// widen has no caller in the float build; floatgen needs it to type-check
+// the shared source.
+func (q Q) widen() Q { return q } //nolint:unused
 
 func (q Q) narrow() Q { return q }
 
 // rollingBound returns the rolling resistance bound rr·total.
-func rollingBound(rr qc, total qa) qc { return rr.Mul(total) }
+func rollingBound(rr qc, total qa) qc { return Q{float32(rr.v * total.v)} }
 
 // Float mode has one grid, so every contact fits the lane and the Q32 path
 // is empty. These stubs keep the dispatch one source for both modes.
