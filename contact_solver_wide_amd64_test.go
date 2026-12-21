@@ -5,22 +5,26 @@ package b2
 import (
 	"math"
 	"math/rand"
+	"slices"
 	"testing"
 	"unsafe"
 )
 
+// wideKernelFloat returns a small random value, or now and then a special one.
+func wideKernelFloat(rng *rand.Rand) float32 {
+	special := []float32{0, float32(math.Copysign(0, -1)), float32(math.Inf(1)), float32(math.Inf(-1)), float32(math.NaN()), 1e-38}
+	if rng.Intn(32) == 0 {
+		return special[rng.Intn(len(special))]
+	}
+	return rng.Float32()*4 - 2
+}
+
 // wideKernelCase builds random constraints over random body states. Every
 // lane vector gets random values, some of them zeros of both signs,
-// infinities and NaN; a lane group of rollingResistance is zero
-// in about half the constraints so both relax variants run.
+// infinities and NaN; a lane group of rollingResistance or restitution is
+// zero in about half the constraints so every path of the kernels runs.
 func wideKernelCase(rng *rand.Rand, bodyCount, constraintCount int) ([]contactConstraintWide, []bodyState) {
-	special := []float32{0, float32(math.Copysign(0, -1)), float32(math.Inf(1)), float32(math.Inf(-1)), float32(math.NaN()), 1e-38}
-	random := func() float32 {
-		if rng.Intn(32) == 0 {
-			return special[rng.Intn(len(special))]
-		}
-		return rng.Float32()*4 - 2
-	}
+	random := func() float32 { return wideKernelFloat(rng) }
 	states := make([]bodyState, bodyCount)
 	stateFloats := unsafe.Slice((*float32)(unsafe.Pointer(&states[0])), bodyCount*8)
 	for i := range stateFloats {
@@ -51,11 +55,13 @@ func wideKernelCase(rng *rand.Rand, bodyCount, constraintCount int) ([]contactCo
 			}
 		}
 		c.hasRolling = rng.Intn(2) == 0
-		rr := laneSlots(&c.rollingResistance, nil)
-		for g := 0; g < wideWidth; g += laneGroupWidth {
-			if rng.Intn(2) == 0 {
-				for j := g; j < g+laneGroupWidth; j++ {
-					rr[j] = 0
+		for _, field := range []*laneW{&c.rollingResistance, &c.restitution} {
+			lanes := laneSlots(field, nil)
+			for g := 0; g < wideWidth; g += laneGroupWidth {
+				if rng.Intn(2) == 0 {
+					for j := g; j < g+laneGroupWidth; j++ {
+						lanes[j] = 0
+					}
 				}
 			}
 		}
@@ -96,6 +102,7 @@ func TestWideKernelsAsmMatchGo(t *testing.T) {
 		{"warmStart", warmStartContactsTaskWide, warmStartContactsTaskWideAsm},
 		{"push", pushContactsTaskWide, pushContactsTaskWideAsm},
 		{"relax", solveContactsTaskWide, solveContactsTaskWideAsm},
+		{"restitution", applyRestitutionTaskWide, applyRestitutionTaskWideAsm},
 	}
 	rng := rand.New(rand.NewSource(7))
 	for round := range 500 {
@@ -104,7 +111,11 @@ func TestWideKernelsAsmMatchGo(t *testing.T) {
 			run := func(fn func(int, int, *stepContext, int)) ([]float32, []float32) {
 				cs := append([]contactConstraintWide(nil), constraints...)
 				ss := append([]bodyState(nil), states...)
-				w := &world{contactSpeed: QFromInt(3)}
+				w := &world{
+					contactSpeed:                 QFromInt(3),
+					restitutionThreshold:         F(0.5),
+					enableRestitutionPropagation: round%2 == 1,
+				}
 				graph := &constraintGraph{}
 				graph.colors[0].contactConstraintsWide = cs
 				context := &stepContext{world: w, states: ss, graph: graph, invH: QFromInt(60)}
@@ -123,5 +134,120 @@ func TestWideKernelsAsmMatchGo(t *testing.T) {
 					round, k.name, i/8, i%8, goS[i], asmS[i])
 			}
 		}
+	}
+}
+
+// wideKernelContacts builds the padded contact list of the constraints, with
+// nil lanes, missing bodies and one or two points.
+func wideKernelContacts(rng *rand.Rand, bodyCount, constraintCount int) []*contactSim {
+	contacts := make([]*contactSim, wideWidth*constraintCount)
+	for i := range contacts {
+		if rng.Intn(6) == 0 {
+			continue
+		}
+		c := &contactSim{}
+		for _, q := range []*Q{
+			&c.invMassA, &c.invIA, &c.invMassB, &c.invIB,
+			&c.friction, &c.restitution, &c.rollingResistance, &c.tangentSpeed,
+			&c.manifold.Normal.X, &c.manifold.Normal.Y, &c.manifold.RollingImpulse,
+		} {
+			*q = laneScalarToQ(wideKernelFloat(rng))
+		}
+		for p := range c.manifold.Points {
+			mp := &c.manifold.Points[p]
+			for _, q := range []*Q{
+				&mp.AnchorA.X, &mp.AnchorA.Y, &mp.AnchorB.X, &mp.AnchorB.Y, &mp.Separation,
+				&mp.NormalImpulse, &mp.TangentImpulse, &mp.TotalNormalImpulse, &mp.NormalVelocity,
+			} {
+				*q = laneScalarToQ(wideKernelFloat(rng))
+			}
+		}
+		if rng.Intn(2) == 0 {
+			c.restitution = QZero()
+		}
+		if rng.Intn(2) == 0 {
+			c.simFlags = simEnableHitEvent
+		}
+		c.contactId = i
+		c.manifold.PointCount = 1 + rng.Intn(2)
+		c.bodySimIndexA, c.bodySimIndexB = rng.Intn(bodyCount), rng.Intn(bodyCount)
+		switch rng.Intn(6) {
+		case 0:
+			c.bodySimIndexA = nullIndex
+		case 1:
+			c.bodySimIndexB = nullIndex
+		}
+		contacts[i] = c
+	}
+	return contacts
+}
+
+// TestWidePrepareStoreAsmMatchGo runs the amd64 prepare and store stages and
+// their Go counterparts on the same random contacts. The constraints start
+// with garbage, so a lane that a stage forgets to write shows up.
+func TestWidePrepareStoreAsmMatchGo(t *testing.T) {
+	type result struct {
+		constraints, contacts []float32
+		anyRestitution, hits  bool
+		hitBits               []uint64
+	}
+	rng := rand.New(rand.NewSource(11))
+	for round := range 500 {
+		const constraintCount = 6
+		constraints, states := wideKernelCase(rng, 24, constraintCount)
+		// Bytes after the flag are padding, which only the Go stage clears.
+		flag := unsafe.Offsetof(contactConstraintWide{}.hasRolling)
+		for i := range constraints {
+			clear(unsafe.Slice((*byte)(unsafe.Add(unsafe.Pointer(&constraints[i]), flag)), 8))
+		}
+		contacts := wideKernelContacts(rng, 24, constraintCount)
+
+		run := func(stage func(context *stepContext)) result {
+			cs := append([]contactConstraintWide(nil), constraints...)
+			sims := make([]contactSim, len(contacts))
+			pointers := make([]*contactSim, len(contacts))
+			for i, c := range contacts {
+				if c != nil {
+					sims[i] = *c
+					pointers[i] = &sims[i]
+				}
+			}
+			w := &world{
+				enableWarmStarting: round%4 != 0,
+				hitEventThreshold:  F(0.5),
+				taskContexts:       make([]taskContext, 1),
+			}
+			setBitCountAndClear(&w.taskContexts[0].hitEventBitSet, len(contacts))
+			context := &stepContext{
+				world: w, states: states, contacts: pointers, contactConstraintsWide: cs,
+				contactSoftness: softness{biasRate: F(3), massScale: F(0.75), impulseScale: F(0.25)},
+				staticSoftness:  softness{biasRate: F(5), massScale: F(0.5), impulseScale: F(0.125)},
+			}
+			stage(context)
+			tc := &w.taskContexts[0]
+			return result{wideFloats(cs), wideFloats(sims), context.anyRestitution.Load(), tc.hasHitEvents, tc.hitEventBitSet.bits}
+		}
+		check := func(name string, goR, asmR result) {
+			t.Helper()
+			if i := sameFloats(goR.constraints, asmR.constraints); i >= 0 {
+				size := int(unsafe.Sizeof(contactConstraintWide{})) / 4
+				t.Fatalf("round %d %s: constraint %d differs at byte %d: go %v asm %v",
+					round, name, i/size, 4*(i%size), goR.constraints[i], asmR.constraints[i])
+			}
+			if i := sameFloats(goR.contacts, asmR.contacts); i >= 0 {
+				size := int(unsafe.Sizeof(contactSim{})) / 4
+				t.Fatalf("round %d %s: contact %d differs at byte %d: go %v asm %v",
+					round, name, i/size, 4*(i%size), goR.contacts[i], asmR.contacts[i])
+			}
+			if goR.anyRestitution != asmR.anyRestitution || goR.hits != asmR.hits || !slices.Equal(goR.hitBits, asmR.hitBits) {
+				t.Fatalf("round %d %s: the restitution or hit event flags differ", round, name)
+			}
+		}
+		check("prepare",
+			run(func(c *stepContext) { prepareContactsTaskWide(0, constraintCount, c) }),
+			run(func(c *stepContext) { prepareContactsTaskWideAsm(0, constraintCount, c) }))
+		check("store",
+			run(func(c *stepContext) { storeImpulsesTaskWide(0, constraintCount, c, 0) }),
+			run(func(c *stepContext) { storeImpulsesTaskWideInPlace(0, constraintCount, c, 0) }))
 	}
 }

@@ -33,6 +33,8 @@ Y = '+vec2W_y'
 
 ZERO = '·laneConstZero(SB)'
 NEG1 = '·laneConstNegOne(SB)'
+ONE = '·laneConstOne(SB)'
+BITS = '·laneConstBits(SB)'
 # Frame: 0 invH, 32 the scatter sink for null lanes, 64 and 96 the other
 # broadcast parameters, then the spill slots.
 INVH = '0(SP)'
@@ -74,8 +76,9 @@ def transpose(k, r):
             k.perm128(0x31, c2, d2), k.perm128(0x31, c3, d3)]
 
 
-def scatter(k, store_field, cols):
-    """scatterBodyW: transpose back and store the rows of real bodies."""
+def scatter(k, store_field, cols, groups=None):
+    """scatterBodyW: transpose back and store the rows of real bodies. groups
+    names one register per lane group: -1 sends its rows to the sink."""
     rows = transpose(k, cols)
     for j in range(8):
         off = '(%s%s+%d)(CX)' % (CW, store_field, 8 * j)
@@ -87,6 +90,8 @@ def scatter(k, store_field, cols):
             'CMPQ BX, $%d' % NULL,
             'CMOVQEQ R8, AX',
         ]
+        if groups:
+            pre.insert(2, 'ORQ %s, BX' % groups[j // 4])
         k.store_gp(rows[j], pre, '(AX)')
 
 
@@ -267,6 +272,12 @@ DATA ·laneConstNegOne+16(SB)/8, $0xbf800000bf800000
 DATA ·laneConstNegOne+24(SB)/8, $0xbf800000bf800000
 GLOBL ·laneConstNegOne(SB), RODATA|NOPTR, $32
 
+DATA ·laneConstOne+0(SB)/8, $0x3f8000003f800000
+DATA ·laneConstOne+8(SB)/8, $0x3f8000003f800000
+DATA ·laneConstOne+16(SB)/8, $0x3f8000003f800000
+DATA ·laneConstOne+24(SB)/8, $0x3f8000003f800000
+GLOBL ·laneConstOne(SB), RODATA|NOPTR, $32
+
 DATA ·laneConstGroup+0(SB)/8, $0
 DATA ·laneConstGroup+8(SB)/8, $0
 DATA ·laneConstGroup+16(SB)/8, $0
@@ -290,6 +301,18 @@ DATA ·laneConstIdentityRow+8(SB)/8, $0
 DATA ·laneConstIdentityRow+16(SB)/8, $0
 DATA ·laneConstIdentityRow+24(SB)/8, $0x3f80000000000000
 GLOBL ·laneConstIdentityRow(SB), RODATA|NOPTR, $32
+
+DATA ·laneConstBits+0(SB)/4, $1
+DATA ·laneConstBits+4(SB)/4, $2
+DATA ·laneConstBits+8(SB)/4, $4
+DATA ·laneConstBits+12(SB)/4, $8
+DATA ·laneConstBits+16(SB)/4, $16
+DATA ·laneConstBits+20(SB)/4, $32
+DATA ·laneConstBits+24(SB)/4, $64
+DATA ·laneConstBits+28(SB)/4, $128
+GLOBL ·laneConstBits(SB), RODATA|NOPTR, $32
+
+GLOBL ·laneConstContact(SB), RODATA|NOPTR, $contactSim__size
 '''
 
 
@@ -384,19 +407,151 @@ def push(k, _):
     scatter(k, 'storeB', [vBx, vBy, wB, flB, dpBx, dpBy, dqBs, dqBc])
 
 
+def restitution(k, _):
+    """applyRestitutionTaskWide, one constraint. PARAM2 is a full mask when
+    every lane is solved, as enableRestitutionPropagation asks."""
+    zero = k.mem(ZERO)
+    neg1 = k.mem(NEG1)
+    invH = k.mem(INVH)
+    negThr = k.mem(PARAM1)
+    allLanes = k.mem(PARAM2)
+    active = k.mem('(R9)')
+    A = gather(k, 'indexA')
+    B = gather(k, 'indexB')
+    vAx, vAy, wA, flA, dpAx, dpAy, dqAs, dqAc = A
+    vBx, vBy, wB, flB, dpBx, dpBy, dqBs, dqBc = B
+    dpx = k.sub(dpBx, dpAx)
+    dpy = k.sub(dpBy, dpAy)
+    mA, iA = k.mem(cf('invMassA')), k.mem(cf('invIA'))
+    mB, iB = k.mem(cf('invMassB')), k.mem(cf('invIB'))
+    nx, ny = k.mem(cf('normal', X)), k.mem(cf('normal', Y))
+    rest = k.mem(cf('restitution'))
+    have = k.gt(rest, zero)
+    solved = k.bin('VORPS', have, allLanes)
+    for j in range(2):
+        rAx, rAy = k.mem(pf(j, 'anchorA', X)), k.mem(pf(j, 'anchorA', Y))
+        rBx, rBy = k.mem(pf(j, 'anchorB', X)), k.mem(pf(j, 'anchorB', Y))
+        ni, ri = k.mem(pf(j, 'normalImpulse')), k.mem(pf(j, 'restitutionImpulse'))
+        tni, rv = k.mem(pf(j, 'totalNormalImpulse')), k.mem(pf(j, 'relativeVelocity'))
+        nm = k.and_(solved, k.mem(pf(j, 'normalMass')))
+        comp = k.sub(tni, ri)
+        armed = k.and_(k.and_(have, k.gt(negThr, rv)), k.gt(comp, zero))
+        rsAx = k.sub(k.mul(dqAc, rAx), k.mul(dqAs, rAy))
+        rsAy = k.add(k.mul(dqAs, rAx), k.mul(dqAc, rAy))
+        rsBx = k.sub(k.mul(dqBc, rBx), k.mul(dqBs, rBy))
+        rsBy = k.add(k.mul(dqBs, rBx), k.mul(dqBc, rBy))
+        s = k.add(k.add(k.mul(nx, k.add(dpx, k.sub(rsBx, rsAx))),
+                        k.mul(ny, k.add(dpy, k.sub(rsBy, rsAy)))), k.mem(pf(j, 'baseSeparation')))
+        vb = k.blend(armed, k.mul(rest, rv), k.max(k.mul(s, invH), zero))
+        dvx = k.sub(k.sub(vBx, k.mul(wB, rBy)), k.sub(vAx, k.mul(wA, rAy)))
+        dvy = k.sub(k.add(vBy, k.mul(wB, rBx)), k.add(vAy, k.mul(wA, rAx)))
+        vn = k.add(k.mul(dvx, nx), k.mul(dvy, ny))
+        newImp = k.max(zero, k.sub(ni, k.mul(nm, k.add(vn, vb))))
+        imp = k.sub(newImp, ni)
+        appr = k.min(k.max(zero, imp), k.max(zero, k.mul(k.mul(nm, vn), neg1)))
+        allow = k.sub(k.mul(rest, k.add(comp, appr)), ri)
+        imp = k.blend(armed, k.min(k.add(appr, k.max(zero, allow)), imp), imp)
+        k.store(k.blend(active, k.add(ni, imp), ni), pf(j, 'normalImpulse'), home=False)
+        k.store(k.blend(active, k.add(ri, k.sub(imp, appr)), ri), pf(j, 'restitutionImpulse'), home=False)
+        k.store(k.blend(active, k.add(tni, imp), tni), pf(j, 'totalNormalImpulse'), home=False)
+        px = k.mul(imp, nx)
+        py = k.mul(imp, ny)
+        vAx = k.sub(vAx, k.mul(mA, px))
+        vAy = k.sub(vAy, k.mul(mA, py))
+        wA = k.sub(wA, k.mul(iA, cross(k, rAx, rAy, px, py)))
+        vBx = k.add(vBx, k.mul(mB, px))
+        vBy = k.add(vBy, k.mul(mB, py))
+        wB = k.add(wB, k.mul(iB, cross(k, rBx, rBy, px, py)))
+    groups = ('R10', 'R11')
+    scatter(k, 'storeA', [vAx, vAy, wA, flA, dpAx, dpAy, dqAs, dqAc], groups)
+    scatter(k, 'storeB', [vBx, vBy, wB, flB, dpBx, dpBy, dqBs, dqBc], groups)
+
+
+def sim(field, offset=0):
+    return '(contactSim_%s+%d)(AX)' % (field, offset)
+
+
+def lane_contact(j):
+    """Points AX at contact j, or at a zero contact for a nil lane."""
+    return ['MOVQ %d(DI), AX' % (8 * j), 'TESTQ AX, AX', 'CMOVQEQ DX, AX']
+
+
+def prepare(k, _):
+    """The vector part of prepareContactsTaskWide, one constraint. PARAM1
+    masks the lanes with a contact, PARAM2 those with two points."""
+    zero = k.mem(ZERO)
+    one = k.mem(ONE)
+    scale = k.mem(INVH)
+
+    def inverse(x):
+        return k.and_(k.gt(x, zero), k.div(one, x))
+
+    # The masses, the normal and the rolling impulse are one row of eight.
+    rows = [k.load(lane_contact(j), sim('invMassA')) for j in range(8)]
+    mA, iA, mB, iB, nx, ny, ri, _ = transpose(k, rows)
+    k.store(mA, cf('invMassA'))
+    k.store(iA, cf('invIA'))
+    k.store(mB, cf('invMassB'))
+    k.store(iB, cf('invIB'))
+    k.store(nx, cf('normal', X))
+    k.store(ny, cf('normal', Y))
+    k.store(k.mul(scale, ri), cf('rollingImpulse'), home=False)
+    k.store(inverse(k.add(iA, iB)), cf('rollingMass'), home=False)
+
+    # friction, restitution, rollingResistance, tangentSpeed: four floats, so
+    # lanes j and j+4 share a register.
+    rows = []
+    for j in range(4):
+        low = k.load(lane_contact(j), sim('friction'))
+        rows.append(k.insert_high(low, lane_contact(j + 4), sim('friction')))
+    lo = [k.shufps(0x44, rows[0], rows[1]), k.shufps(0x44, rows[2], rows[3])]
+    hi = [k.shufps(0xEE, rows[0], rows[1]), k.shufps(0xEE, rows[2], rows[3])]
+    k.store(k.shufps(0x88, *lo), cf('friction'), home=False)
+    k.store(k.shufps(0xDD, *lo), cf('restitution'), home=False)
+    k.store(k.shufps(0x88, *hi), cf('rollingResistance'), home=False)
+    k.store(k.shufps(0xDD, *hi), cf('tangentSpeed'), home=False)
+
+    tx = ny
+    ty = k.mul(nx, k.mem(NEG1))
+    mass = k.add(mA, mB)
+    for p in range(2):
+        on = k.mem(PARAM2 if p else PARAM1)
+
+        def put(value, field, sub=''):
+            k.store(k.and_(value, on), pf(p, field, sub), home=False)
+
+        first = 'manifold+Manifold_Points' + ('+ManifoldPoint__size' if p else '')
+        rows = [k.load(lane_contact(j), sim(first)) for j in range(8)]
+        aAx, aAy, aBx, aBy, s, ni, ti, _ = transpose(k, rows)
+        put(aAx, 'anchorA', X)
+        put(aAy, 'anchorA', Y)
+        put(aBx, 'anchorB', X)
+        put(aBy, 'anchorB', Y)
+        put(k.sub(s, k.add(k.mul(k.sub(aBx, aAx), nx), k.mul(k.sub(aBy, aAy), ny))), 'baseSeparation')
+        put(k.mul(scale, ni), 'normalImpulse')
+        put(k.mul(scale, ti), 'tangentImpulse')
+        for field in ('relativeVelocity', 'restitutionImpulse', 'totalNormalImpulse'):
+            k.store(zero, pf(p, field), home=False)
+        for x, y, field in ((nx, ny, 'normalMass'), (tx, ty, 'tangentMass')):
+            rA = cross(k, aAx, aAy, x, y)
+            rB = cross(k, aBx, aBy, x, y)
+            kk = k.add(k.add(mass, k.mul(iA, k.mul(rA, rA))), k.mul(iB, k.mul(rB, rB)))
+            put(inverse(kk), field)
+
+
 def build(fn, variant):
     k = Kernel(spill_base=SPILL_BASE)
     fn(k, variant)
     return k.emit()
 
 
-def gen_func(name, sig, argsize, params, fn, select=None):
-    """One TEXT symbol looping over n constraints. select emits the code
-    that jumps to label <tag>_alt for the second variant; without it the
-    kernel has one variant."""
+def gen_func(name, sig, argsize, params, fn, select=None, alt=True):
+    """One TEXT symbol looping over n constraints. select emits code that runs
+    before each constraint: it may jump to label <tag>_next to skip it and,
+    with alt, to <tag>_alt for the second variant."""
     tag = name
     bodies = [build(fn, False)]
-    if select:
+    if select and alt:
         bodies.append(build(fn, True))
     frame = max(f for _, f in bodies)
     s = ['', '// func %s%s' % (name, sig), 'TEXT ·%s(SB), 0, $%d-%d' % (name, frame, argsize)]
@@ -408,7 +563,7 @@ def gen_func(name, sig, argsize, params, fn, select=None):
     if select:
         s += select(tag)
     s += bodies[0][0]
-    if select:
+    if select and alt:
         s += ['\tJMP %s_next' % tag, '%s_alt:' % tag]
         s += bodies[1][0]
     s += ['%s_next:' % tag, '\tADDQ $contactConstraintWide__size, CX', '\tDECQ SI',
@@ -454,8 +609,63 @@ def gen_push():
                     push)
 
 
+def select_restitution(tag):
+    # Skips a constraint without an active lane group. R9 gets the mask row,
+    # R10 and R11 are 0 for an active group and -1 otherwise.
+    return ['\tVMOVUPS %s, Y0' % cf('restitution'), '\tVXORPS Y1, Y1, Y1',
+            '\tVCMPPS $4, Y1, Y0, Y0', '\tVMOVMSKPS Y0, AX', '\tORL allLanes+32(FP), AX', '\tTESTL AX, AX',
+            '\tJE %s_next' % tag,
+            '\tXORL R10, R10', '\tTESTL $0x0f, AX', '\tSETNE R10B',
+            '\tXORL R11, R11', '\tTESTL $0xf0, AX', '\tSETNE R11B',
+            '\tLEAQ (R10)(R11*2), R9', '\tSHLQ $5, R9',
+            '\tLEAQ ·laneConstGroup(SB), BX', '\tADDQ BX, R9',
+            '\tDECQ R10', '\tDECQ R11']
+
+
+def gen_restitution():
+    return gen_func('applyRestitutionWideAVX2',
+                    '(c *contactConstraintWide, n int, states *bodyState, invH, negThreshold float32, allLanes int32)', 36,
+                    [('invH+24(FP)', INVH), ('negThreshold+28(FP)', PARAM1), ('allLanes+32(FP)', PARAM2)],
+                    restitution, select_restitution, alt=False)
+
+
+def gen_relax():
+    return gen_func('solveContactsWideAVX2',
+                    '(c *contactConstraintWide, n int, states *bodyState, invH float32)', 28,
+                    [('invH+24(FP)', INVH)], relax, select_rolling)
+
+
+def gen_warm():
+    return gen_func('warmStartContactsWideAVX2',
+                    '(c *contactConstraintWide, n int, states *bodyState)', 24,
+                    [], warm, select_has_rolling)
+
+
+def gen_push():
+    return gen_func('pushContactsWideAVX2',
+                    '(c *contactConstraintWide, n int, states *bodyState, invH, negContactSpeed, one float32)', 36,
+                    [('invH+24(FP)', INVH), ('negContactSpeed+28(FP)', PARAM1), ('one+32(FP)', PARAM2)],
+                    push)
+
+
+def gen_prepare():
+    """One constraint per call: the Go stage fills the scalar lanes."""
+    body, frame = build(prepare, False)
+    s = ['', '// func prepareContactWideAVX2(c *contactConstraintWide, contacts **contactSim, '
+         'warmStartScale float32, onePoint, twoPoints int32)',
+         'TEXT ·prepareContactWideAVX2(SB), 0, $%d-28' % frame,
+         '\tMOVQ c+0(FP), CX', '\tMOVQ contacts+8(FP), DI',
+         '\tVBROADCASTSS warmStartScale+16(FP), Y0', '\tVMOVUPS Y0, %s' % INVH,
+         '\tVMOVDQU %s, Y1' % BITS]
+    for arg, slot in (('onePoint+20(FP)', PARAM1), ('twoPoints+24(FP)', PARAM2)):
+        s += ['\tVBROADCASTSS %s, Y0' % arg, '\tVPAND Y1, Y0, Y0',
+              '\tVPCMPEQD Y1, Y0, Y0', '\tVMOVDQU Y0, %s' % slot]
+    s += ['\tLEAQ ·laneConstContact(SB), DX']
+    return s + body + ['\tVZEROUPPER', '\tRET']
+
+
 def main():
-    lines = HEADER.split('\n') + gen_relax() + gen_warm() + gen_push()
+    lines = HEADER.split('\n') + gen_relax() + gen_warm() + gen_push() + gen_restitution() + gen_prepare()
     path = 'contact_solver_wide_amd64.s'
     with open(path, 'w', newline='', encoding='utf-8') as f:
         f.write('\n'.join(lines) + '\n')

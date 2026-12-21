@@ -807,9 +807,9 @@ func runContactStageBlock(stage *solverStage, context *stepContext, startIndex, 
 	}
 	switch stage.stageType {
 	case stagePrepareContacts:
-		prepareContactsTaskWide(startIndex, endIndex, context)
+		prepareContactsTaskWideAsm(startIndex, endIndex, context)
 	case stageStoreImpulses:
-		storeImpulsesTaskWide(startIndex, endIndex, context, workerIndex)
+		storeImpulsesTaskWideInPlace(startIndex, endIndex, context, workerIndex)
 	}
 }
 
@@ -827,7 +827,7 @@ func runGraphContactFamilyBlock(stage *solverStage, context *stepContext, startI
 	case stageRelax:
 		solveContactsTaskWideAsm(startIndex, endIndex, context, stage.colorIndex)
 	case stageRestitution:
-		applyRestitutionTaskWide(startIndex, endIndex, context, stage.colorIndex)
+		applyRestitutionTaskWideAsm(startIndex, endIndex, context, stage.colorIndex)
 	}
 }
 
