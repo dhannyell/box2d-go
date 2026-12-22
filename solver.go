@@ -817,8 +817,6 @@ func finalizeBodiesTask(startIndex, endIndex, workerIndex int, context *stepCont
 
 	taskContext := &w.taskContexts[workerIndex]
 	awakeIslandBitSet := &taskContext.awakeIslandBitSet
-	taskContext.bulletBodies = context.bulletBodies[startIndex:endIndex:endIndex]
-	taskContext.bulletBodyCount = 0
 
 	enableContinuous := w.enableContinuous
 
@@ -894,8 +892,7 @@ func finalizeBodiesTask(startIndex, endIndex, workerIndex int, context *stepCont
 				// Store in fast array for the continuous collision stage
 				// This is deterministic because the order of TOI sweeps doesn't matter
 				if sim.flags&bodyIsBullet != 0 {
-					taskContext.bulletBodies[taskContext.bulletBodyCount] = simIndex
-					taskContext.bulletBodyCount++
+					context.bulletBodies[context.bulletBodyCount.Add(1)-1] = simIndex
 				} else {
 					solveContinuous(w, simIndex, taskContext, context.dt)
 				}
@@ -1229,7 +1226,7 @@ func solve(w *world, context *stepContext) {
 		prepareStagesStart := time.Now()
 
 		// Prepare buffers for bullets
-		context.bulletBodyCount = 0
+		context.bulletBodyCount.Store(0)
 		context.bulletBodies, context.bulletBodyMem = arenaSlice[int](&w.arena, awakeBodyCount, "bullet bodies")
 
 		graph := context.graph
@@ -1311,7 +1308,6 @@ func solve(w *world, context *stepContext) {
 			setBitCountAndClear(&taskContext.awakeIslandBitSet, awakeIslandCount)
 			taskContext.splitIslandId = nullIndex
 			taskContext.splitSleepTime = QZero()
-			taskContext.bulletBodyCount = 0
 			taskContext.sensorHits = taskContext.sensorHits[:0]
 		}
 
@@ -1322,13 +1318,6 @@ func solve(w *world, context *stepContext) {
 		// Finalize bodies. Must happen after the constraint solver and after island splitting.
 		w.taskCount++
 		w.executor.parallelFor(awakeBodyCount, 64, finalizeBodiesTask, context)
-
-		context.bulletBodyCount = w.taskContexts[0].bulletBodyCount
-		for i := 1; i < w.workerCount; i++ {
-			taskContext := &w.taskContexts[i]
-			copy(context.bulletBodies[context.bulletBodyCount:], taskContext.bulletBodies[:taskContext.bulletBodyCount])
-			context.bulletBodyCount += taskContext.bulletBodyCount
-		}
 
 		for i := range graphColorCount {
 			colors[i].contacts = nil
@@ -1487,20 +1476,23 @@ func solve(w *world, context *stepContext) {
 	// Bullets are processed after the broad-phase refit so they can query
 	// the final non-bullet world.
 	// Continuous collision of the bullet bodies. The proxy refit remains serial.
-	if context.bulletBodyCount > 0 {
+	if bulletBodyCount := int(context.bulletBodyCount.Load()); bulletBodyCount > 0 {
 		bulletsStart := time.Now()
+
+		// The workers store the bullets in claim order, which varies per run.
+		bulletBodySimIndices := context.bulletBodies[:bulletBodyCount]
+		slices.Sort(bulletBodySimIndices)
 
 		// Fast bullet bodies
 		// Note: a bullet body may be moving slow
 		w.taskCount++
-		w.executor.parallelFor(context.bulletBodyCount, 8, bulletBodyTask, context)
+		w.executor.parallelFor(bulletBodyCount, 8, bulletBodyTask, context)
 
 		// Serially enlarge broad-phase proxies for bullet shapes
 		broadPhase := &w.broadPhase
 		dynamicTree := &broadPhase.trees[DynamicBody]
 
 		bodySimArray := awake.bodySims
-		bulletBodySimIndices := context.bulletBodies[:context.bulletBodyCount]
 
 		for _, simIndex := range bulletBodySimIndices {
 			bulletBodySim := &bodySimArray[simIndex]
@@ -1540,7 +1532,7 @@ func solve(w *world, context *stepContext) {
 	w.arena.freeItem(context.bulletBodyMem)
 	context.bulletBodies = nil
 	context.bulletBodyMem = nil
-	context.bulletBodyCount = 0
+	context.bulletBodyCount.Store(0)
 
 	// Report sensor hits. This may include bullets sensor hits.
 	{

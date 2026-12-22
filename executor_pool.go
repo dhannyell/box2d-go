@@ -18,6 +18,10 @@ type taskFunc func(startIndex, endIndex, workerIndex int, context *stepContext)
 // yield contends on the runtime lock and costs more than the wait.
 const idleSpinLimit = 1 << 12
 
+// blocksPerWorker bounds the blocks of a parallel loop, as in
+// src/parallel_for.c: small enough to balance uneven items.
+const blocksPerWorker = 8
+
 // spinner counts the idle loads of one wait. It yields to the scheduler
 // only after idleSpinLimit of them: Gosched takes the global scheduler
 // lock, and with several workers the contention costs more than the wait.
@@ -43,8 +47,8 @@ type executorCommand struct {
 	// before its own share of runContextFn.
 	sideFn     func(context *stepContext)
 	context    *stepContext
-	rangeCount int
-	rangeSize  int
+	blockCount int
+	blockSize  int
 	itemCount  int
 }
 
@@ -70,6 +74,13 @@ type executor struct {
 	// pending counts the workers that have not finished the command.
 	generation atomic.Uint32
 	pending    atomic.Int32
+
+	pad0 [64]byte //nolint:unused // Keeps nextBlock on its own cache line.
+
+	// nextBlock is the next unclaimed block of the current parallel loop.
+	nextBlock atomic.Int32
+
+	pad1 [64]byte //nolint:unused // Keeps nextBlock on its own cache line.
 
 	wake [maxWorkers]chan struct{}
 
@@ -195,11 +206,7 @@ func (e *executor) runCommand(workerIndex int, command *executorCommand) {
 	}()
 	switch {
 	case command.fn != nil:
-		if workerIndex < command.rangeCount {
-			startIndex := workerIndex * command.rangeSize
-			endIndex := min(startIndex+command.rangeSize, command.itemCount)
-			command.fn(startIndex, endIndex, workerIndex, command.context)
-		}
+		e.runBlocks(workerIndex, command)
 	case command.runContextFn != nil:
 		if command.sideFn != nil && workerIndex == e.workerCount-1 {
 			command.sideFn(command.context)
@@ -231,8 +238,23 @@ func (e *executor) worker(workerIndex int, seen uint32) {
 	}
 }
 
-// parallelFor splits [0, itemCount) into at most workerCount ranges of at
-// least minRange items, unless itemCount is smaller. Worker 0 is the caller.
+// runBlocks claims blocks of the current parallel loop until none is left.
+func (e *executor) runBlocks(workerIndex int, command *executorCommand) {
+	for {
+		blockIndex := int(e.nextBlock.Add(1)) - 1
+		if blockIndex >= command.blockCount {
+			return
+		}
+		startIndex := blockIndex * command.blockSize
+		endIndex := min(startIndex+command.blockSize, command.itemCount)
+		command.fn(startIndex, endIndex, workerIndex, command.context)
+	}
+}
+
+// parallelFor splits [0, itemCount) into blocks of at least minRange items;
+// only the last may be smaller. The workers claim the blocks as they go, so
+// one worker can run fn many times or never. It corresponds to
+// b2ParallelFor in src/parallel_for.c. Worker 0 is the caller.
 func (e *executor) parallelFor(itemCount, minRange int, fn taskFunc, context *stepContext) {
 	if e.activeWorkerCount() == 1 || itemCount <= minRange {
 		if itemCount > 0 {
@@ -244,14 +266,14 @@ func (e *executor) parallelFor(itemCount, minRange int, fn taskFunc, context *st
 		e.start(e.workerCount)
 	}
 
-	rangeCount := min(e.workerCount, (itemCount+minRange-1)/minRange)
-	rangeSize := (itemCount + rangeCount - 1) / rangeCount
-	// The rounding of rangeSize can leave the last workers past the end.
-	rangeCount = (itemCount + rangeSize - 1) / rangeSize
-	e.command = executorCommand{fn: fn, context: context, rangeCount: rangeCount, rangeSize: rangeSize, itemCount: itemCount}
+	maxBlockCount := blocksPerWorker * e.workerCount
+	blockSize := max(minRange, (itemCount+maxBlockCount-1)/maxBlockCount)
+	blockCount := (itemCount + blockSize - 1) / blockSize
+	e.command = executorCommand{fn: fn, context: context, blockCount: blockCount, blockSize: blockSize, itemCount: itemCount}
+	e.nextBlock.Store(0)
 	e.publish()
 
-	e.runCaller(func() { fn(0, min(rangeSize, itemCount), 0, context) })
+	e.runCaller(func() { e.runBlocks(0, &e.command) })
 	e.await()
 }
 

@@ -251,8 +251,9 @@ Numbering is sequential from `D-001` and never reused.
   worker pool, and deterministic simulation requires worker-count independence.
 - Behaviour: `WorldDef.WorkerCount == 1` runs inline; `0` selects
   `min(GOMAXPROCS, 64)`; WebAssembly uses one worker. Native workers keep
-  the reference stage order and merge per-worker results in a fixed order, so
-  worker count does not change result bits. Small worlds may run on the
+  the reference stage order. A parallel loop hands out blocks as
+  `b2ParallelFor` does, and the merged results do not depend on which worker
+  took a block, so worker count does not change result bits. Small worlds may run on the
   caller. Callbacks run on worker goroutines and `Counters.TaskCount` reports
   the last step's tasks.
 

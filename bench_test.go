@@ -2158,10 +2158,10 @@ func BenchmarkTimeOfImpactF64(b *testing.B) {
 
 const bulletLaneCount = 64
 
-func buildBulletRange(worldId WorldId) {
+func buildBulletRange(worldId WorldId, laneCount int) {
 	wallDef := DefaultBodyDef()
 	wallShape := DefaultShapeDef()
-	wall := MakeBox(QHalf(), QFromInt(bulletLaneCount))
+	wall := MakeBox(QHalf(), QFromInt(laneCount))
 	for _, x := range [2]int{-30, 30} {
 		wallDef.Position = ToPos(Vec2{X: QFromInt(x)})
 		CreatePolygonShape(CreateBody(worldId, &wallDef), &wallShape, &wall)
@@ -2175,8 +2175,8 @@ func buildBulletRange(worldId WorldId) {
 	boxShape.Material.Restitution = QOne()
 	boxShape.Material.Friction = QZero()
 	box := MakeSquare(QFromRatio(1, 10))
-	for i := range bulletLaneCount {
-		boxDef.Position = ToPos(Vec2{Y: QFromInt(i - bulletLaneCount/2)})
+	for i := range laneCount {
+		boxDef.Position = ToPos(Vec2{Y: QFromInt(i - laneCount/2)})
 		boxDef.IsBullet = i%2 == 0
 		CreatePolygonShape(CreateBody(worldId, &boxDef), &boxShape, &box)
 	}
@@ -2189,7 +2189,7 @@ func BenchmarkStepBullets(b *testing.B) {
 	def.Gravity = Vec2Zero()
 	worldId := CreateWorld(&def)
 	defer DestroyWorld(worldId)
-	buildBulletRange(worldId)
+	buildBulletRange(worldId, bulletLaneCount)
 	w := getWorldFromId(worldId)
 
 	dt := QOne().Div(QFromInt(60))

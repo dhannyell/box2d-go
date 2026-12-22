@@ -242,7 +242,8 @@ func TestStepIsWorkerCountIndependent(t *testing.T) {
 			return BodyId{}
 		}},
 		{name: "bullets", enableSleep: true, build: func(_ *testing.T, worldId WorldId) BodyId {
-			buildBulletRange(worldId)
+			// 256 bodies span several blocks of the body finalize.
+			buildBulletRange(worldId, 256)
 			return BodyId{}
 		}},
 		{name: "revolute chain", enableSleep: true, build: func(_ *testing.T, worldId WorldId) BodyId {
