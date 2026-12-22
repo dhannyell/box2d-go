@@ -2,7 +2,10 @@
 
 package b2
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 // TestWidePath records the selected path and checks its width relation.
 func TestWidePath(t *testing.T) {
@@ -265,4 +268,46 @@ func buildHeavyLanding(t *testing.T, worldId WorldId) {
 	shapeDef.Density = QFromInt(500) // 2 m x 2 m, so 2000 kg
 	box := MakeSquare(QOne())
 	CreatePolygonShape(bodyId, &shapeDef, &box)
+}
+
+// TestBoxKernelsMatchScalar compares the box kernels with their scalar
+// bodies on shared edges, inverted boxes and both zeros.
+func TestBoxKernelsMatchScalar(t *testing.T) {
+	zero := QZero()
+	values := []Q{QFromInt(-1), zero.Neg(), zero, QFromInt(1), QFromInt(2), qInfinity(), qInfinity().Neg()}
+	next := uint32(1)
+	pick := func() Q {
+		next = next*1664525 + 1013904223
+		return values[int(next>>16)%len(values)]
+	}
+	pair := func() *[2]treeNode {
+		var p [2]treeNode
+		for i := range p {
+			p[i].aabb = AABB{LowerBound: Vec2{X: pick(), Y: pick()}, UpperBound: Vec2{X: pick(), Y: pick()}}
+		}
+		return &p
+	}
+	for range 20000 {
+		a, b := pair(), pair()
+		mask, tested := overlapPairMask(a, b)
+		want := 0xF
+		if tested {
+			want = 0
+			for lane := range 4 {
+				if AABBOverlaps(a[lane>>1].aabb, b[lane&1].aabb) {
+					want |= 1 << lane
+				}
+			}
+		}
+		if mask != want {
+			t.Fatalf("overlap of %v and %v is %04b, want %04b", a, b, mask, want)
+		}
+		var got, box AABB
+		unionPair(&got, a)
+		unionPairScalar(&box, a)
+		// The printed form tells the two zeros apart.
+		if fmt.Sprint(got) != fmt.Sprint(box) {
+			t.Fatalf("union of %v is %v, want %v", a, got, box)
+		}
+	}
 }
