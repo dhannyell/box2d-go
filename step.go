@@ -216,7 +216,9 @@ func collideTask(startIndex, endIndex, workerIndex int, context *stepContext) {
 	w := context.world
 	taskContext := &w.taskContexts[workerIndex]
 	shapes := w.shapes
-	bodies := w.bodies
+	fatAABBs := w.fatAABBs
+	awakeSims := w.solverSets[awakeSet].bodySims
+	staticSims := w.solverSets[staticSet].bodySims
 
 	recycleDistance := w.contactRecycleDistance
 	recycleDistanceNonTouching := recycleDistance.Min(speculativeDistance)
@@ -227,11 +229,8 @@ func collideTask(startIndex, endIndex, workerIndex int, context *stepContext) {
 
 		contactId := cs.contactId
 
-		shapeA := &shapes[cs.shapeIdA]
-		shapeB := &shapes[cs.shapeIdB]
-
 		// Do proxies still overlap?
-		overlap := AABBOverlaps(w.fatAABBs[shapeA.id], w.fatAABBs[shapeB.id])
+		overlap := AABBOverlaps(fatAABBs[cs.shapeIdA], fatAABBs[cs.shapeIdB])
 		if !overlap {
 			cs.simFlags |= simDisjoint
 			cs.simFlags &^= simTouchingFlag
@@ -240,23 +239,22 @@ func collideTask(startIndex, endIndex, workerIndex int, context *stepContext) {
 			wasTouching := cs.simFlags&simTouchingFlag != 0
 
 			// Update contact respecting shape/body order (A,B)
-			bodyA := &bodies[shapeA.bodyId]
-			bodyB := &bodies[shapeB.bodyId]
-			bodySimA := getBodySim(w, bodyA)
-			bodySimB := getBodySim(w, bodyB)
+			// A recycled contact reads neither its shapes nor its bodies.
+			bodySimA := cs.hintA.find(awakeSims, staticSims)
+			if bodySimA == nil {
+				bodySimA = cs.hintA.resolve(w, shapes[cs.shapeIdA].bodyId)
+			}
+			bodySimB := cs.hintB.find(awakeSims, staticSims)
+			if bodySimB == nil {
+				bodySimB = cs.hintB.resolve(w, shapes[cs.shapeIdB].bodyId)
+			}
 
 			// avoid cache misses in b2PrepareContactsTask
-			cs.bodySimIndexA = nullIndex
-			if bodyA.setIndex == awakeSet {
-				cs.bodySimIndexA = bodyA.localIndex
-			}
+			cs.bodySimIndexA = cs.hintA.awakeIndex()
 			cs.invMassA = bodySimA.invMass
 			cs.invIA = bodySimA.invInertia
 
-			cs.bodySimIndexB = nullIndex
-			if bodyB.setIndex == awakeSet {
-				cs.bodySimIndexB = bodyB.localIndex
-			}
+			cs.bodySimIndexB = cs.hintB.awakeIndex()
 			cs.invMassB = bodySimB.invMass
 			cs.invIB = bodySimB.invInertia
 
@@ -278,11 +276,11 @@ func collideTask(startIndex, endIndex, workerIndex int, context *stepContext) {
 				minCos := cosA.Min(cosB)
 
 				maxExtentA := zero
-				if bodyA.setIndex != staticSet {
+				if !cs.hintA.isStatic() {
 					maxExtentA = bodySimA.maxExtent
 				}
 				maxExtentB := zero
-				if bodyB.setIndex != staticSet {
+				if !cs.hintB.isStatic() {
 					maxExtentB = bodySimB.maxExtent
 				}
 				maxExtent := maxExtentA.Max(maxExtentB)
@@ -336,6 +334,8 @@ func collideTask(startIndex, endIndex, workerIndex int, context *stepContext) {
 			centerOffsetB := RotateVector(transformB.Q, bodySimB.localCenter)
 
 			// This updates solid contacts
+			shapeA := &shapes[cs.shapeIdA]
+			shapeB := &shapes[cs.shapeIdB]
 			touching := updateContact(w, cs, shapeA, transformA, centerOffsetA, shapeB, transformB, centerOffsetB)
 
 			// State changes that affect island connectivity. Also affects contact events.

@@ -311,6 +311,47 @@ func TestStepIsReproducibleBitForBit(t *testing.T) {
 	}
 }
 
+// TestStepIgnoresStaleBodySimHints destroys and creates bodies so that the
+// hints of resting contacts point at other bodies, and compares with a world
+// that starts every step without hints.
+func TestStepIgnoresStaleBodySimHints(t *testing.T) {
+	var worlds [2]WorldId
+	var bodies [2][]BodyId
+	for k := range worlds {
+		worlds[k] = createTestWorld(t)
+		for i := range 6 {
+			addStaticCircle(t, worlds[k], v2(i*3, 0))
+			bodies[k] = append(bodies[k], addDynamicBox(t, worlds[k], v2(i*3, 1)))
+		}
+	}
+
+	dt := stepDt()
+	for step := range 60 {
+		if step == 20 {
+			for k := range worlds {
+				DestroyBody(bodies[k][1])
+				addDynamicBox(t, worlds[k], v2(3, 4))
+			}
+		}
+		w := getWorldFromId(worlds[1])
+		clearHints := func(sims []contactSim) {
+			for i := range sims {
+				sims[i].hintA, sims[i].hintB = bodySimHint{}, bodySimHint{}
+			}
+		}
+		clearHints(w.solverSets[awakeSet].contactSims)
+		for i := range w.constraintGraph.colors {
+			clearHints(w.constraintGraph.colors[i].contactSims)
+		}
+
+		worlds[0].Step(dt, 4)
+		worlds[1].Step(dt, 4)
+		if c1, c2 := Checksum(worlds[0]), Checksum(worlds[1]); c1 != c2 {
+			t.Fatalf("checksums diverge at step %d: %d and %d", step, c1, c2)
+		}
+	}
+}
+
 // TestStepPutsARestingIslandToSleep pins the sleep tail of solve: a body
 // at rest for the sleep time leaves the awake set, and a moving body stays.
 func TestStepPutsARestingIslandToSleep(t *testing.T) {
