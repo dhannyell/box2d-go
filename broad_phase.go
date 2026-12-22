@@ -344,8 +344,8 @@ func (ctx *pairContext) collideCrossPairs(arrayA, arrayB []treeNode, subtreeA, s
 
 		// The four lanes are (a0,b0) (a0,b1) (a1,b0) (a1,b1); a lane needs
 		// a moved side and an overlap.
-		pairA := arrayA[pair.a : pair.a+2]
-		pairB := arrayB[pair.b : pair.b+2]
+		pairA := (*[2]treeNode)(arrayA[pair.a:])
+		pairB := (*[2]treeNode)(arrayB[pair.b:])
 
 		mask := 0
 		if pairA[0].isMoved() {
@@ -361,13 +361,20 @@ func (ctx *pairContext) collideCrossPairs(arrayA, arrayB []treeNode, subtreeA, s
 			mask |= 0xA
 		}
 
+		tested := false
+		if mask != 0 {
+			var overlaps int
+			overlaps, tested = overlapPairMask(pairA, pairB)
+			mask &= overlaps
+		}
+
 		for mask != 0 {
 			lane := bits.TrailingZeros32(uint32(mask))
 			mask &= mask - 1
 
 			nodeA := &pairA[lane>>1]
 			nodeB := &pairB[lane&1]
-			if AABBOverlaps(nodeA.aabb, nodeB.aabb) {
+			if tested || AABBOverlaps(nodeA.aabb, nodeB.aabb) {
 				ctx.expandPair(arrayA, arrayB, nodeA, nodeB, stack, &stackCount)
 			}
 		}

@@ -121,7 +121,7 @@ jobs:
             echo "float64 conversion helpers leaked into production code"
             exit 1
           fi
-          if grep -rl 'go:build' --include=*.go . | grep -v '_test.go\|scalar_fixed.go\|scalar_float.go\|executor.go\|executor_wasm.go\|samples/\|simd_lane_\|simd_off.go\|contact_solver_simd.go\|contact_solver_q32.go\|internal/q32gen/\|math.go\|aabb.go\|contact_solver.go\|_float.go\|internal/floatgen/\|spin_asm.go\|spin_stub.go\|validate_debug.go\|validate_release.go\|pair_order_sorted.go\|pair_order_upstream.go\|pos_alias.go\|pos_double.go\|pos_fixed_double.go\|contact_solver_wide_\|simd_groupmask_'; then
+          if grep -rl 'go:build' --include=*.go . | grep -v '_test.go\|scalar_fixed.go\|scalar_float.go\|executor.go\|executor_wasm.go\|samples/\|simd_lane_\|simd_off.go\|contact_solver_simd.go\|contact_solver_q32.go\|internal/q32gen/\|math.go\|aabb.go\|contact_solver.go\|_float.go\|internal/floatgen/\|spin_asm.go\|spin_stub.go\|validate_debug.go\|validate_release.go\|pair_order_sorted.go\|pair_order_upstream.go\|pos_alias.go\|pos_double.go\|pos_fixed_double.go\|contact_solver_wide_\|simd_groupmask_\|simd_box_'; then
             echo "unexpected build tags found"
             exit 1
           fi

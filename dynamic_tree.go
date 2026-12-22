@@ -2031,13 +2031,18 @@ func (tree *dynamicTree) refit() {
 		// Is the node internal and moved?
 		if flags1&(leafNode|movedNode) == movedNode {
 			children := int(flags1 & nodeIndexMask)
-			nodes[pair].aabb = AABBUnion(nodes[children].aabb, nodes[children+1].aabb)
+			unionPair(&nodes[pair].aabb, (*[2]treeNode)(nodes[children:]))
 		}
 		if flags2&(leafNode|movedNode) == movedNode {
 			children := int(flags2 & nodeIndexMask)
-			nodes[pair+1].aabb = AABBUnion(nodes[children].aabb, nodes[children+1].aabb)
+			unionPair(&nodes[pair+1].aabb, (*[2]treeNode)(nodes[children:]))
 		}
 	}
+}
+
+// unionPairScalar is unionPair without vector instructions.
+func unionPairScalar(box *AABB, pair *[2]treeNode) {
+	*box = AABBUnion(pair[0].aabb, pair[1].aabb)
 }
 
 // DynamicTree is a standalone bounding volume hierarchy over proxies. The
