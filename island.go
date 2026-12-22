@@ -1,6 +1,10 @@
 package b2
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/dhannyell/box2d-go/internal/container"
+)
 
 // contactLink is a contact of an island with its two body ids, so the split
 // pass never needs to touch the contact. It corresponds to b2ContactLink in
@@ -56,7 +60,7 @@ func createIsland(w *world, setIndex int) *island {
 		panic("box2d: an island lives in the awake set or in a sleeping set")
 	}
 
-	islandId := w.islandIdPool.allocId()
+	islandId := w.islandIdPool.AllocId()
 
 	if islandId == len(w.islands) {
 		w.islands = append(w.islands, island{})
@@ -112,7 +116,7 @@ func destroyIsland(w *world, islandId int) {
 	isl.islandId = nullIndex
 	isl.setIndex = nullIndex
 
-	w.islandIdPool.freeId(islandId)
+	w.islandIdPool.FreeId(islandId)
 }
 
 // mergeIslands moves the bodies and the constraints of the smaller island
@@ -268,7 +272,7 @@ func unlinkContact(w *world, c *contact) {
 	}
 
 	var movedIndex int
-	isl.contacts, movedIndex = removeSwapNoClear(isl.contacts, removeIndex)
+	isl.contacts, movedIndex = container.RemoveSwapNoClear(isl.contacts, removeIndex)
 	if movedIndex != nullIndex {
 		// Fix islandIndex on the contact that was swapped into removeIndex
 		movedContact := &w.contacts[isl.contacts[removeIndex].contactId]
@@ -349,7 +353,7 @@ func unlinkJoint(w *world, j *joint) {
 	}
 
 	var movedIndex int
-	isl.joints, movedIndex = removeSwapNoClear(isl.joints, removeIndex)
+	isl.joints, movedIndex = container.RemoveSwapNoClear(isl.joints, removeIndex)
 	if movedIndex != nullIndex {
 		// Fix islandIndex on the joint that was swapped into removeIndex
 		movedJoint := &w.joints[isl.joints[removeIndex].jointId]
@@ -425,10 +429,10 @@ func splitIsland(w *world, baseId int) {
 	// No lock is needed because the allocator is not used while this task
 	// is active. Allocate contactCounts and jointCounts before ranks so
 	// ranks can be freed first.
-	parents, parentsMem := arenaSlice[int](alloc, baseBodyCount, "parents")
-	contactCounts, contactCountsMem := arenaSlice[int](alloc, baseBodyCount, "contact counts")
-	jointCounts, jointCountsMem := arenaSlice[int](alloc, baseBodyCount, "joint counts")
-	ranks, ranksMem := arenaSlice[int](alloc, baseBodyCount, "ranks")
+	parents, parentsMem := container.ArenaSlice[int](alloc, baseBodyCount, "parents")
+	contactCounts, contactCountsMem := container.ArenaSlice[int](alloc, baseBodyCount, "contact counts")
+	jointCounts, jointCountsMem := container.ArenaSlice[int](alloc, baseBodyCount, "joint counts")
+	ranks, ranksMem := container.ArenaSlice[int](alloc, baseBodyCount, "ranks")
 	for i := range baseBodyCount {
 		parents[i] = i
 		ranks[i] = 0
@@ -479,7 +483,7 @@ func splitIsland(w *world, baseId int) {
 	}
 
 	// Done with ranks
-	alloc.freeItem(ranksMem)
+	alloc.FreeItem(ranksMem)
 
 	// Flatten all parent indices and count connected components.
 	componentCount := 0
@@ -493,9 +497,9 @@ func splitIsland(w *world, baseId int) {
 	// Early return, the island is still fully connected.
 	if componentCount == 1 {
 		baseIsland.constraintRemoveCount = 0
-		alloc.freeItem(jointCountsMem)
-		alloc.freeItem(contactCountsMem)
-		alloc.freeItem(parentsMem)
+		alloc.FreeItem(jointCountsMem)
+		alloc.FreeItem(contactCountsMem)
+		alloc.FreeItem(parentsMem)
 		return
 	}
 
@@ -506,14 +510,14 @@ func splitIsland(w *world, baseId int) {
 	baseIsland = nil
 
 	// Map from body index to new island index. Only set for root bodies.
-	rootMap, rootMapMem := arenaSlice[int](alloc, baseBodyCount, "root map")
+	rootMap, rootMapMem := container.ArenaSlice[int](alloc, baseBodyCount, "root map")
 	for i := range baseBodyCount {
 		rootMap[i] = nullIndex
 	}
 
-	componentBodyCounts, componentBodyCountsMem := arenaSlice[int](alloc, componentCount, "component body counts")
-	componentContactCounts, componentContactCountsMem := arenaSlice[int](alloc, componentCount, "component contact counts")
-	componentJointCounts, componentJointCountsMem := arenaSlice[int](alloc, componentCount, "component joint counts")
+	componentBodyCounts, componentBodyCountsMem := container.ArenaSlice[int](alloc, componentCount, "component body counts")
+	componentContactCounts, componentContactCountsMem := container.ArenaSlice[int](alloc, componentCount, "component contact counts")
+	componentJointCounts, componentJointCountsMem := container.ArenaSlice[int](alloc, componentCount, "component joint counts")
 	islandCount := 0
 
 	// Find the root body for each body and create islands as needed.
@@ -536,7 +540,7 @@ func splitIsland(w *world, baseId int) {
 	}
 
 	// Map from new island index to island id
-	islandIds, islandIdsMem := arenaSlice[int](alloc, islandCount, "island ids")
+	islandIds, islandIdsMem := container.ArenaSlice[int](alloc, islandCount, "island ids")
 
 	// Create new islands and reserve body/contact/joint arrays
 	for i := range islandCount {
@@ -599,14 +603,14 @@ func splitIsland(w *world, baseId int) {
 	destroyIsland(w, baseId)
 
 	// Free arena items in LIFO order
-	alloc.freeItem(islandIdsMem)
-	alloc.freeItem(componentJointCountsMem)
-	alloc.freeItem(componentContactCountsMem)
-	alloc.freeItem(componentBodyCountsMem)
-	alloc.freeItem(rootMapMem)
-	alloc.freeItem(jointCountsMem)
-	alloc.freeItem(contactCountsMem)
-	alloc.freeItem(parentsMem)
+	alloc.FreeItem(islandIdsMem)
+	alloc.FreeItem(componentJointCountsMem)
+	alloc.FreeItem(componentContactCountsMem)
+	alloc.FreeItem(componentBodyCountsMem)
+	alloc.FreeItem(rootMapMem)
+	alloc.FreeItem(jointCountsMem)
+	alloc.FreeItem(contactCountsMem)
+	alloc.FreeItem(parentsMem)
 }
 
 // validateIsland checks the arrays and the back indices of one island. The
@@ -628,7 +632,7 @@ func validateIsland(w *world, islandId int) {
 	if len(isl.bodies) == 0 {
 		panic("box2d: the island has no bodies")
 	}
-	if len(isl.bodies) > w.bodyIdPool.idCount() {
+	if len(isl.bodies) > w.bodyIdPool.IdCount() {
 		panic("box2d: the island holds more bodies than the pool")
 	}
 	for i, bodyId := range isl.bodies {
@@ -644,7 +648,7 @@ func validateIsland(w *world, islandId int) {
 		}
 	}
 
-	if len(isl.contacts) > w.contactIdPool.idCount() {
+	if len(isl.contacts) > w.contactIdPool.IdCount() {
 		panic("box2d: the island holds more contacts than the pool")
 	}
 	for i := range isl.contacts {
@@ -660,7 +664,7 @@ func validateIsland(w *world, islandId int) {
 		}
 	}
 
-	if len(isl.joints) > w.jointIdPool.idCount() {
+	if len(isl.joints) > w.jointIdPool.IdCount() {
 		panic("box2d: the island joint count exceeds the pool")
 	}
 	for i := range isl.joints {

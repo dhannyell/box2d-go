@@ -961,7 +961,7 @@ func storeImpulseRange(startIndex, endIndex int, context *stepContext, contacts 
 
 				// Need to check total impulse because the point may be speculative and not colliding
 				if (mp.NormalVelocity.v < negHitThreshold.v) && (zero.v < mp.TotalNormalImpulse.v) {
-					taskContext.hitEventBitSet.setBit(cs.contactId)
+					taskContext.hitEventBitSet.SetBit(cs.contactId)
 					taskContext.hasHitEvents = true
 					break
 				}

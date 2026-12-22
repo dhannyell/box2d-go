@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/dhannyell/box2d-go/internal/container"
 	"github.com/dhannyell/box2d-go/internal/floatgen"
 	"github.com/dhannyell/box2d-go/internal/q32gen"
 )
@@ -247,7 +248,7 @@ func TestRestingBoxHoldsItsGround(t *testing.T) {
 		}
 		applyOverflowRestitution(context)
 		storeOverflowImpulses(context)
-		setBitCountAndClear(&w.taskContexts[0].awakeIslandBitSet, len(w.solverSets[awakeSet].islandSims))
+		container.SetBitCountAndClear(&w.taskContexts[0].awakeIslandBitSet, len(w.solverSets[awakeSet].islandSims))
 		w.bodyMoveEvents = resizeMoveEvents(w.bodyMoveEvents, 1)
 		finalizeBodiesTask(0, 1, 0, context)
 	}
@@ -360,7 +361,7 @@ func TestStoreOverflowImpulsesFillsTheManifold(t *testing.T) {
 	state := getBodyState(w, box)
 	state.linearVelocity = Vec2{X: QFromInt(1), Y: QFromInt(-2)}
 	w.constraintGraph.colors[overflowIndex].contactSims[0].simFlags |= simEnableHitEvent
-	setBitCountAndClear(&w.taskContexts[0].hitEventBitSet, w.contactIdPool.idCapacity())
+	container.SetBitCountAndClear(&w.taskContexts[0].hitEventBitSet, w.contactIdPool.IdCapacity())
 
 	prepareOverflowContacts(context)
 	pushOverflowContacts(context)

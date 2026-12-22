@@ -8,6 +8,8 @@ import (
 	"slices"
 	"testing"
 	"unsafe"
+
+	"github.com/dhannyell/box2d-go/internal/container"
 )
 
 // wideKernelFloat returns a small random value, or now and then a special one.
@@ -217,7 +219,7 @@ func TestWidePrepareStoreAsmMatchGo(t *testing.T) {
 				hitEventThreshold:  F(0.5),
 				taskContexts:       make([]taskContext, 1),
 			}
-			setBitCountAndClear(&w.taskContexts[0].hitEventBitSet, len(contacts))
+			container.SetBitCountAndClear(&w.taskContexts[0].hitEventBitSet, len(contacts))
 			context := &stepContext{
 				world: w, states: states, contacts: pointers, contactConstraintsWide: cs,
 				contactSoftness: softness{biasRate: F(3), massScale: F(0.75), impulseScale: F(0.25)},
@@ -225,7 +227,7 @@ func TestWidePrepareStoreAsmMatchGo(t *testing.T) {
 			}
 			stage(context)
 			tc := &w.taskContexts[0]
-			return result{wideFloats(cs), wideFloats(sims), context.anyRestitution.Load(), tc.hasHitEvents, tc.hitEventBitSet.bits}
+			return result{wideFloats(cs), wideFloats(sims), context.anyRestitution.Load(), tc.hasHitEvents, tc.hitEventBitSet.Bits}
 		}
 		check := func(name string, goR, asmR result) {
 			t.Helper()

@@ -4,7 +4,7 @@ This is the contributor's map from Box2D v3.2.0 to `box2d-go`. It answers three
 questions: where an upstream file lives in Go, how closely it was ported, and
 which differences are intentional.
 
-For a quick overview, start with [the root README](README.md). Use this file
+For a quick overview, start with [the root README](../README.md). Use this file
 when reviewing the implementation or adding a ported subsystem. The map is
 append-only: a changed decision keeps its row and gains a note.
 
@@ -58,7 +58,7 @@ with no consumer is dead weight that the compiler cannot check.
 The reference's `samples/` tree is a second module, `samples/`, with its
 own `go.mod`. It ports `sample.h`, `sample.cpp`, `draw.cpp` and the scene
 files, and replaces OpenGL and Dear ImGui with WebGPU and a vendored
-microui. See [samples/README.md](samples/README.md). Its checksum tests
+microui. See [samples/README.md](../samples/README.md). Its checksum tests
 pin the scenes the way the witness pins the solver.
 
 ## The order of operations
@@ -95,7 +95,7 @@ instead shifts the result by one raw unit. Write `s.Neg().Mul(x)`.
 | `include/box2d/math_functions.h`, `src/math_functions.c` | `math.go` | T1/T2 | foundation | 3 | Vector and rotation use the per-mode scalar implementations: fixed-module functions in fixed mode, and the reference Bhaskara cosine/sine approximation plus atan polynomial in float mode. Only the shapes those implementations lack stay here: `Transform`, sweeps, validation. |
 | `src/aabb.h` | `aabb.go` | T0 | foundation | 4 | Union, overlap and contains. |
 | `include/box2d/id.h` | `id.go` | T0 | foundation | 5 | Index plus generation handles. |
-| `src/id_pool.h`, `src/id_pool.c` | `id_pool.go` | T0 | foundation | 6 | Free list over a monotonic index. |
+| `src/id_pool.h`, `src/id_pool.c` | `internal/container/id_pool.go` | T0 | foundation | 6 | Free list over a monotonic index. |
 | `include/box2d/collision.h` | `collision.go` | T0 | foundation | 7 | Shape structs, manifold structs, cast input and output. |
 | `src/aabb.c` | `aabb.go` | T0/T2 | foundation | 7 | AABB ray cast, unexported: `src/aabb.h` declares it, `include/box2d/` does not. `IsValidAABB` landed with order 4. See D-006, D-008 and D-009. |
 | `src/hull.c` | `hull.go` | T0/T2 | foundation | 8 | Recursive quickhull. Its tolerances are multiples of the linear slop, so only the `FLT_MAX` seed diverged. See D-009. |
@@ -105,19 +105,19 @@ instead shifts the result by one raw unit. Write `s.Neg().Mul(x)`.
 | `src/shape.h`, `src/shape.c` | `shape.go` | T0/T2 | foundation | 12 | Shape storage and the mass, AABB, centroid and extent dispatchers. The proxies and the filter rules landed with order 30; the ray cast dispatcher landed with the public queries. The shape cast dispatcher and the distance proxy landed with order 32. The sensors and chains landed with order 34; see D-003, D-010 and D-012. |
 | `src/solver_set.h`, `src/solver_set.c` | `solver_set.go` | T0 | foundation | 13 | Static, awake, disabled and sleeping sets; body transfer, wake, sleep and set merge. The joint arrays and transfers landed with order 33. |
 | `src/world.h`, `src/world.c` | `world.go` | T0/T2 | foundation | 14 | Split across stages. The foundation takes the registry, creation, destruction, the validity checks and the trimmed set validation. `b2World_Step` landed with order 16 in `step.go`; the events landed with order 28; the broadphase and the enlarged body bit set landed with order 30; `OverlapAABB` and `CastRay` landed with the public queries. `OverlapShape`, `CastShape`, `CastMover` and `CastRayClosest` landed with order 32. `Explode`, `SetCustomFilterCallback`, `SetPreSolveCallback`, `SetRestitutionCallback`, `CollideMover`, debug draw, `GetProfile` and `DumpMemoryStats` landed. See D-004, D-006, D-009, D-012, D-014 and D-015. v3.2: queries take a `Pos` origin; `b2World_Draw` takes the bounded tree walk with visited sets, checked against `testdata/draw_golden.txt` from `tools/drawgolden`; `EnableSpeculative` is gone. |
-| `src/array.h`, `src/array.c` | `array.go` | T2 | foundation | 15 | The macro-generated array template becomes a Go slice; `removeSwap` keeps the swap-remove contract. Capacity follows the Go runtime and never enters a result. See D-010. |
+| `src/array.h`, `src/array.c` | `internal/container/array.go` | T2 | foundation | 15 | The macro-generated array template becomes a Go slice; `RemoveSwap` keeps the swap-remove contract. Capacity follows the Go runtime and never enters a result. See D-010. |
 | `src/world.c` (`b2World_Step`), `src/solver.h` (`b2StepContext`) | `step.go` | T1/T2 | foundation | 16 | The step surface: validation, the context, the sub-step split, the locked flag. Assertions become panics per D-003. The softness setup landed with order 24; the collide block and the events landed with order 28; the pair update and the tree rebuild landed with order 30; the bullet buffer landed with order 32. |
 | — | `checksum.go` | T2 | foundation | 17 | Port-only determinism witness over the complete canonical world state, commutative over bodies and shapes. See D-011. |
-| `src/arena_allocator.h`, `src/arena_allocator.c` | `arena.go` | T1 | foundation | 18 | Per-step scratch. It is how the step allocates nothing. |
+| `src/arena_allocator.h`, `src/arena_allocator.c` | `internal/container/arena.go` | T1 | foundation | 18 | Per-step scratch. It is how the step allocates nothing. |
 | `src/distance.c` (segment distance, proxies) | `distance.go` | T0 | manifolds | 19 | Closed-form part. The iterative part is order 32. |
 | `src/manifold.c` | `manifold.go` | T0/T1 | manifolds | 20 | Nine `FLT_EPSILON` sites become exact zero tests, one T2 entry each. The chain segment colliders landed with order 32. |
 | `src/contact.h`, `src/contact.c` | `contact.go` | T0 | manifolds | 21 | Contact bookkeeping and the collide dispatch table. The island and graph branches landed with orders 25 and 26. |
-| `src/table.h`, `src/table.c` | `table.go` | T0 | manifolds | 22 | Open-addressing set of contact pairs. |
+| `src/table.h`, `src/table.c` | `internal/container/table.go` | T0 | manifolds | 22 | Open-addressing set of contact pairs. |
 | `src/solver.h`, `src/solver.c` | `solver.go` | T0/T1/T2 | solver | 23 | Nine ordered stages, from prepare joints to store impulses. `makeSoft` landed with order 24. The integration tasks and the body finalize landed with order 16; the stage script with the per-color contact stages, the island split and the sleep tail landed with order 23; the stage blocks and the worker pool landed with D-016; the enlarged body bits and the broadphase refit landed with order 30; the continuous stage landed with order 32; the joint stages landed with order 33; see D-004 and D-006. Under `box2d_simd`, the stage table packs each color's contacts into lanes and pads to the lane width; see D-019. v3.2: the recycled contacts, the push and relax stages, deferred restitution with its own iterations, and the island split and merge of v3.2 landed in phase 5; the sleep tie break follows upstream. |
 | `src/contact_solver.h`, `src/contact_solver.c` | `contact_solver.go` | T0/T1/T2 | solver | 24 | The scalar stages landed and serve every color; see D-004 and D-006. The SIMD `Task` family landed under `box2d_simd` in both modes; see D-019 and D-020. v3.2: the stages of `src/contact_solver_wide.inl` (push, relax, Poisson restitution, on-demand normal velocity, hit-event bits per worker) landed in phase 5; see D-021. |
 | `src/island.h`, `src/island.c` | `island.go` | T0 | solver | 25 | Island linking, merging and splitting landed; the wake calls and the sleep path landed when order 13 completed. The joint lists landed with order 33. v3.2: islands hold arrays of body, contact and joint links; merging runs when a constraint links two islands, and the split is a union-find over the links. |
 | `src/constraint_graph.h`, `src/constraint_graph.c` | `constraint_graph.go` | T0 | solver | 26 | Eleven colors plus the overflow color landed. The color schedule is the parallel contract. The joint functions landed with order 33. v3.2: 24 colors, dynamic pairs from color 0 and constraints with one dynamic body from the last color down; a kinematic body is colored like a static one. |
-| `src/bitset.h`, `src/bitset.c` | `bitset.go` | T0 | broadphase | 27 | Set, clear, test, grow and union landed. Backs the constraint graph and the contact state of the step. |
+| `src/bitset.h`, `src/bitset.c` | `internal/container/bitset.go` | T0 | broadphase | 27 | Set, clear, test, grow and union landed. Backs the constraint graph and the contact state of the step. |
 | `src/ctz.h` | `math/bits` | T2 | broadphase | 28 | The standard library replaces the compiler intrinsics. Landed with the collide block in `step.go`. |
 | `src/dynamic_tree.c` | `dynamic_tree.go` | T0/T2 | broadphase | 29 | Landed. Fattened AABBs, surface-area heuristic, rotation rebalance, box query, ray cast, shape cast, partial rebuild. See D-009 and D-014. |
 | `src/broad_phase.h`, `src/broad_phase.c` | `broad_phase.go` | T0/T2 | broadphase | 30 | Landed (v3.2). Three trees with moved flags, the cross and self pair search, the pair set and the global sort of new pairs by key, so any equivalent tree gives the same world. See D-010; D-013 is retired. |
@@ -153,7 +153,7 @@ upstream counterpart; each one carries the tag that selects it.
 | `simd_box_amd64.go`, `simd_box_generic.go` | `box2d_simd && !box2d_fixed` with archsimd on amd64, or the rest | The tree box kernels of `src/simd.h`: the pair union of the refit and the 2x2 overlap test of the pair search. |
 | `simd_lane_fixed.go` | `box2d_simd && box2d_fixed` | The fixed lanes and their body gather, over the fixed module. See D-019. |
 | `simd_lane_integrate_amd64.go`, `simd_lane_integrate_generic.go` | `box2d_simd && !box2d_fixed` with archsimd on amd64, or the rest | The position integration of `src/solver.c`, eight bodies at a time where no lock or speed limit applies. |
-| `executor.go`, `executor_wasm.go`, `executor_pool.go`, `spin_asm.go`, `spin_stub.go` | target | The worker pool and its spin wait; the reference leaves the task system to the caller. See D-016. |
+| `executor.go`, `executor_wasm.go`, `executor_pool.go`, `internal/cpu` | target | The worker pool and its spin wait; the reference leaves the task system to the caller. See D-016. |
 
 ## Conformance
 

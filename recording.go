@@ -728,8 +728,8 @@ func updateMaxCapacity(w *world) {
 	c.dynamicShapeCount = max(c.dynamicShapeCount, w.broadPhase.trees[DynamicBody].proxyCount)
 	staticBodyCount := len(w.solverSets[staticSet].bodySims)
 	c.staticBodyCount = max(c.staticBodyCount, staticBodyCount)
-	c.dynamicBodyCount = max(c.dynamicBodyCount, w.bodyIdPool.idCount()-staticBodyCount)
-	c.contactCount = max(c.contactCount, w.contactIdPool.idCount())
+	c.dynamicBodyCount = max(c.dynamicBodyCount, w.bodyIdPool.IdCount()-staticBodyCount)
+	c.contactCount = max(c.contactCount, w.contactIdPool.IdCount())
 }
 
 // recJoint records a typed joint accessor. The port folds the accessors that

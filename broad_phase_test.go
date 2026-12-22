@@ -4,6 +4,8 @@ import (
 	"math/rand"
 	"slices"
 	"testing"
+
+	"github.com/dhannyell/box2d-go/internal/container"
 )
 
 // TestBroadPhaseMarksTheMovedProxies pins the moved marks: a dynamic
@@ -108,7 +110,7 @@ func TestBroadPhasePairsFollowTheRules(t *testing.T) {
 
 	// a-b, a-groundA, a-groundB, b-groundA, b-groundB, second-b,
 	// second-groundA, second-groundB.
-	if got := w.contactIdPool.idCount(); got != 8 {
+	if got := w.contactIdPool.IdCount(); got != 8 {
 		t.Fatalf("the update created %d contacts, want 8", got)
 	}
 
@@ -126,7 +128,7 @@ func TestBroadPhasePairsFollowTheRules(t *testing.T) {
 		}
 	}
 	updatePairs(w)
-	if got := w.contactIdPool.idCount(); got != 8 {
+	if got := w.contactIdPool.IdCount(); got != 8 {
 		t.Errorf("the second update raised the contact count to %d", got)
 	}
 }
@@ -159,7 +161,7 @@ func TestBroadPhasePairsAreSortedByShapeId(t *testing.T) {
 		// createContact may flip a pair to its primary register, so the
 		// pair is rebuilt as the broadphase saw it: the smaller shape id
 		// is A.
-		count := w.contactIdPool.idCount()
+		count := w.contactIdPool.IdCount()
 		pairs := make([][2]int, 0, count)
 		for i := range count {
 			ct := &w.contacts[i]
@@ -194,7 +196,7 @@ func TestRadixSortKeysSorts(t *testing.T) {
 	for _, count := range []int{1, 2, 3, 64, 1000} {
 		keys := make([]uint64, count)
 		for i := range keys {
-			keys[i] = shapePairKey(rng.Intn(300), rng.Intn(300))
+			keys[i] = container.ShapePairKey(rng.Intn(300), rng.Intn(300))
 		}
 		want := slices.Clone(keys)
 		slices.Sort(want)
@@ -299,7 +301,7 @@ func TestBroadPhasePairsMatchBruteForce(t *testing.T) {
 			if !shouldShapesCollide(sa.filter, sb.filter) {
 				continue
 			}
-			want[shapePairKey(i, j)] = true
+			want[container.ShapePairKey(i, j)] = true
 		}
 	}
 	if len(want) == 0 {
@@ -312,7 +314,7 @@ func TestBroadPhasePairsMatchBruteForce(t *testing.T) {
 		if ct.setIndex == nullIndex {
 			continue
 		}
-		key := shapePairKey(ct.shapeIdA, ct.shapeIdB)
+		key := container.ShapePairKey(ct.shapeIdA, ct.shapeIdB)
 		if got[key] {
 			t.Fatalf("shapes %d and %d have two contacts", ct.shapeIdA, ct.shapeIdB)
 		}

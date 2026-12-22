@@ -5,6 +5,8 @@ package b2
 import (
 	"fmt"
 	"testing"
+
+	"github.com/dhannyell/box2d-go/internal/container"
 )
 
 // TestWidePath records the selected path and checks its width relation.
@@ -72,12 +74,12 @@ func TestWideContactLayoutPadsEachColor(t *testing.T) {
 	colors[overflowIndex].contactSims = make([]contactSim, 1)
 	colors[overflowIndex].contacts = testContactPointers(colors[overflowIndex].contactSims)
 
-	w := world{arena: createArenaAllocator(1 << 20)}
+	w := world{arena: container.CreateArenaAllocator(1 << 20)}
 	context := stepContext{}
 	w.wide.allocateContactConstraints(&w, &context, &colors, overflowIndex, activeContactCount)
 	defer func() {
-		w.arena.freeItem(context.contactConstraintMem)
-		w.arena.freeItem(context.contactConstraintMemWide)
+		w.arena.FreeItem(context.contactConstraintMem)
+		w.arena.FreeItem(context.contactConstraintMemWide)
 	}()
 
 	wantWideCount := 0

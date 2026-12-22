@@ -1,20 +1,23 @@
-package b2
+package container
 
 import "unsafe"
 
-// sliceBytes returns the storage reserved by a slice, capacity times
+// nullIndex mirrors the null index of the engine package.
+const nullIndex = -1
+
+// SliceBytes returns the storage reserved by a slice, capacity times
 // element size. It corresponds to the PREFIX##Array_ByteCount macro in
 // src/array.h.
-func sliceBytes[T any](s []T) int {
+func SliceBytes[T any](s []T) int {
 	var zero T
 	return cap(s) * int(unsafe.Sizeof(zero))
 }
 
-// removeSwap removes s[index] by moving the last element into its place. It
+// RemoveSwap removes s[index] by moving the last element into its place. It
 // returns the shrunk slice and the old index of the moved element, or
 // nullIndex when nothing moved. The caller must repair the stored index of
 // the moved element. It corresponds to b2Array_RemoveSwap in src/array.h.
-func removeSwap[T any](s []T, index int) ([]T, int) {
+func RemoveSwap[T any](s []T, index int) ([]T, int) {
 	last := len(s) - 1
 	movedIndex := nullIndex
 	if index != last {
@@ -29,8 +32,8 @@ func removeSwap[T any](s []T, index int) ([]T, int) {
 	return s[:last], movedIndex
 }
 
-// removeSwapNoClear is removeSwap for element types without pointers; the vacated slot needs no clearing.
-func removeSwapNoClear[T any](s []T, index int) ([]T, int) {
+// RemoveSwapNoClear is RemoveSwap for element types without pointers; the vacated slot needs no clearing.
+func RemoveSwapNoClear[T any](s []T, index int) ([]T, int) {
 	last := len(s) - 1
 	movedIndex := nullIndex
 	if index != last {

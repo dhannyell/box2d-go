@@ -1,5 +1,5 @@
 //go:build !amd64 && !arm64
 
-package b2
+package cpu
 
-func cpuPause() {}
+func Pause() {}

@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"slices"
 	"unsafe"
+
+	"github.com/dhannyell/box2d-go/internal/container"
 )
 
 // This file corresponds to src/snapshot.c of Box2D v3.2.0. A snapshot is the
@@ -225,14 +227,14 @@ func serInts(b *recBuffer, s []int) {
 	}
 }
 
-func serIdPool(b *recBuffer, p *idPool) {
-	b.i32(int32(p.nextIndex))
-	serInts(b, p.freeArray)
+func serIdPool(b *recBuffer, p *container.IdPool) {
+	b.i32(int32(p.NextIndex))
+	serInts(b, p.FreeArray)
 }
 
-func serBitSet(b *recBuffer, bs *bitSet) {
-	b.u32(uint32(len(bs.bits)))
-	for _, w := range bs.bits {
+func serBitSet(b *recBuffer, bs *container.BitSet) {
+	b.u32(uint32(len(bs.Bits)))
+	for _, w := range bs.Bits {
 		b.u64(w)
 	}
 }
@@ -371,10 +373,10 @@ func serializeWorld(w *world, b *recBuffer) {
 	for t := range bp.trees {
 		serTree(b, &bp.trees[t])
 	}
-	b.u32(uint32(len(bp.pairSet.items)))
-	b.u32(uint32(bp.pairSet.count))
-	for i := range bp.pairSet.items {
-		b.u64(bp.pairSet.items[i].key)
+	b.u32(uint32(len(bp.pairSet.Items)))
+	b.u32(uint32(bp.pairSet.Count))
+	for i := range bp.pairSet.Items {
+		b.u64(bp.pairSet.Items[i].Key)
 	}
 
 	for c := range graphColorCount {
@@ -548,20 +550,20 @@ func desInts(r *snapReader) []int {
 	return out
 }
 
-func desIdPool(r *snapReader, p *idPool) {
-	p.nextIndex = r.i32()
-	p.freeArray = desInts(r)
+func desIdPool(r *snapReader, p *container.IdPool) {
+	p.NextIndex = r.i32()
+	p.FreeArray = desInts(r)
 }
 
-func desBitSet(r *snapReader) bitSet {
+func desBitSet(r *snapReader) container.BitSet {
 	n := int(r.u32())
 	if !r.ok || n > (len(r.data)-r.cursor)/8 {
 		r.ok = false
-		return bitSet{}
+		return container.BitSet{}
 	}
-	bs := bitSet{bits: make([]uint64, max(n, 1))[:n]}
-	for i := range bs.bits {
-		bs.bits[i] = r.u64()
+	bs := container.BitSet{Bits: make([]uint64, max(n, 1))[:n]}
+	for i := range bs.Bits {
+		bs.Bits[i] = r.u64()
 	}
 	return bs
 }
@@ -754,14 +756,14 @@ func deserializeIntoWorld(r *snapReader, w *world) bool {
 		capacityItems > (len(r.data)-r.cursor)/8) {
 		r.ok = false
 	}
-	bp.pairSet = hashSet{}
+	bp.pairSet = container.HashSet{}
 	if r.ok && capacityItems > 0 {
-		bp.pairSet.items = make([]setItem, capacityItems)
-		bp.pairSet.count = count
-		for i := range bp.pairSet.items {
+		bp.pairSet.Items = make([]container.SetItem, capacityItems)
+		bp.pairSet.Count = count
+		for i := range bp.pairSet.Items {
 			key := r.u64()
 			if key != 0 {
-				bp.pairSet.items[i] = setItem{key: key, hash: keyHash(key)}
+				bp.pairSet.Items[i] = container.SetItem{Key: key, Hash: container.KeyHash(key)}
 			}
 		}
 	}
@@ -998,10 +1000,10 @@ func hashWorldStateDeep(w *world) uint64 {
 		}
 	}
 
-	for _, p := range [...]*idPool{&w.bodyIdPool, &w.shapeIdPool, &w.chainIdPool, &w.contactIdPool,
+	for _, p := range [...]*container.IdPool{&w.bodyIdPool, &w.shapeIdPool, &w.chainIdPool, &w.contactIdPool,
 		&w.jointIdPool, &w.islandIdPool, &w.solverSetIdPool} {
-		hash = fnvMixInt(hash, p.nextIndex)
-		hash = fnvMixInt(hash, p.idCount())
+		hash = fnvMixInt(hash, p.NextIndex)
+		hash = fnvMixInt(hash, p.IdCount())
 	}
 	return fnvMixInt(hash, len(w.solverSets))
 }

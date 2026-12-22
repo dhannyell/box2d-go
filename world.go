@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"unsafe"
+
+	"github.com/dhannyell/box2d-go/internal/container"
 )
 
 // The solver set positions of src/world.h. The first sets have fixed
@@ -47,23 +49,23 @@ type world struct {
 	constraintGraph constraintGraph
 
 	// arena is the scratch allocator of one step.
-	arena arenaAllocator
+	arena container.ArenaAllocator
 
 	// bodyIdPool allocates and recycles body ids. An id gives the
 	// application a stable identifier; the sim data moves between sets.
-	bodyIdPool idPool
+	bodyIdPool container.IdPool
 
 	// bodies maps a body id to the body data. It is sparse: the sims live
 	// in the solver sets.
 	bodies []body
 
 	// solverSetIdPool provides a free list for solver sets.
-	solverSetIdPool idPool
+	solverSetIdPool container.IdPool
 
 	// solverSets stores the sims in contiguous arrays. See solverSet.
 	solverSets []solverSet
 
-	shapeIdPool idPool
+	shapeIdPool container.IdPool
 
 	// shapes maps a shape id to the shape data.
 	shapes []shape
@@ -72,24 +74,24 @@ type world struct {
 	// live apart from the shapes for cache efficiency in the pair update.
 	fatAABBs []AABB
 
-	chainIdPool idPool
+	chainIdPool container.IdPool
 
 	// chainShapes maps a chain id to the chain data.
 	chainShapes []chainShape
 
-	contactIdPool idPool
+	contactIdPool container.IdPool
 
 	// contacts maps a contact id to the cold contact data. The sims live in
 	// the solver sets.
 	contacts []contact
 
-	jointIdPool idPool
+	jointIdPool container.IdPool
 
 	// joints maps a joint id to the cold joint data. The sims live in the
 	// solver sets and in the graph colors.
 	joints []joint
 
-	islandIdPool idPool
+	islandIdPool container.IdPool
 
 	// islands maps an island id to the island data. The sims live in the
 	// solver sets.
@@ -161,10 +163,10 @@ type world struct {
 	// The debug sets mark what Draw has visited, by id. They live in the
 	// world, as in the reference, so drawing does not allocate once they
 	// have grown.
-	debugBodySet    bitSet
-	debugJointSet   bitSet
-	debugContactSet bitSet
-	debugIslandSet  bitSet
+	debugBodySet    container.BitSet
+	debugJointSet   container.BitSet
+	debugContactSet container.BitSet
+	debugIslandSet  container.BitSet
 
 	// The mixing callbacks combine the material values of two shapes into
 	// the effective contact values.
@@ -274,46 +276,46 @@ func CreateWorld(def *WorldDef) WorldId {
 	w.workerCount = effectiveWorkerCount(def.WorkerCount)
 
 	// pools
-	w.bodyIdPool = createIdPool()
+	w.bodyIdPool = container.CreateIdPool()
 	w.bodies = make([]body, 0, 16)
 	w.solverSets = make([]solverSet, 0, 8)
 
 	// add empty static, disabled and awake body sets
-	w.solverSetIdPool = createIdPool()
+	w.solverSetIdPool = container.CreateIdPool()
 
 	// static set
-	w.solverSets = append(w.solverSets, solverSet{setIndex: w.solverSetIdPool.allocId()})
+	w.solverSets = append(w.solverSets, solverSet{setIndex: w.solverSetIdPool.AllocId()})
 	if w.solverSets[staticSet].setIndex != staticSet {
 		panic("box2d: the static set index is wrong")
 	}
 
 	// disabled set
-	w.solverSets = append(w.solverSets, solverSet{setIndex: w.solverSetIdPool.allocId()})
+	w.solverSets = append(w.solverSets, solverSet{setIndex: w.solverSetIdPool.AllocId()})
 	if w.solverSets[disabledSet].setIndex != disabledSet {
 		panic("box2d: the disabled set index is wrong")
 	}
 
 	// awake set
-	w.solverSets = append(w.solverSets, solverSet{setIndex: w.solverSetIdPool.allocId()})
+	w.solverSets = append(w.solverSets, solverSet{setIndex: w.solverSetIdPool.AllocId()})
 	if w.solverSets[awakeSet].setIndex != awakeSet {
 		panic("box2d: the awake set index is wrong")
 	}
 
-	w.shapeIdPool = createIdPool()
+	w.shapeIdPool = container.CreateIdPool()
 	w.shapes = make([]shape, 0, 16)
-	w.chainIdPool = createIdPool()
+	w.chainIdPool = container.CreateIdPool()
 	w.chainShapes = make([]chainShape, 0, 16)
 
-	w.contactIdPool = createIdPool()
+	w.contactIdPool = container.CreateIdPool()
 	w.contacts = make([]contact, 0, 16)
-	w.jointIdPool = createIdPool()
+	w.jointIdPool = container.CreateIdPool()
 	w.joints = make([]joint, 0, 16)
 	createBroadPhase(&w.broadPhase)
 
-	w.islandIdPool = createIdPool()
+	w.islandIdPool = container.CreateIdPool()
 	w.islands = make([]island, 0, 8)
 
-	w.arena = createArenaAllocator(2048)
+	w.arena = container.CreateArenaAllocator(2048)
 
 	createGraph(&w.constraintGraph, 16)
 
@@ -321,10 +323,10 @@ func CreateWorld(def *WorldDef) WorldId {
 
 	w.taskContexts = make([]taskContext, w.workerCount)
 	for i := range w.taskContexts {
-		w.taskContexts[i].contactStateBitSet = createBitSet(1024)
-		w.taskContexts[i].awakeIslandBitSet = createBitSet(256)
-		w.taskContexts[i].jointStateBitSet = createBitSet(1024)
-		w.taskContexts[i].hitEventBitSet = createBitSet(1024)
+		w.taskContexts[i].contactStateBitSet = container.CreateBitSet(1024)
+		w.taskContexts[i].awakeIslandBitSet = container.CreateBitSet(256)
+		w.taskContexts[i].jointStateBitSet = container.CreateBitSet(1024)
+		w.taskContexts[i].hitEventBitSet = container.CreateBitSet(1024)
 		w.taskContexts[i].splitIslandId = nullIndex
 	}
 	w.sensorTaskContexts = make([]sensorTaskContext, w.workerCount)
@@ -390,15 +392,15 @@ func DestroyWorld(worldId WorldId) {
 		}
 	}
 
-	w.bodyIdPool.destroy()
-	w.shapeIdPool.destroy()
-	w.contactIdPool.destroy()
-	w.jointIdPool.destroy()
-	w.islandIdPool.destroy()
-	w.solverSetIdPool.destroy()
+	w.bodyIdPool.Destroy()
+	w.shapeIdPool.Destroy()
+	w.contactIdPool.Destroy()
+	w.jointIdPool.Destroy()
+	w.islandIdPool.Destroy()
+	w.solverSetIdPool.Destroy()
 
 	destroyBroadPhase(&w.broadPhase)
-	destroyArenaAllocator(&w.arena)
+	container.DestroyArenaAllocator(&w.arena)
 
 	// Wipe world but preserve generation
 	generation := w.generation
@@ -497,20 +499,20 @@ func (id ShapeId) IsValid() bool {
 // which is gated by box2d_validate because the validation walks every body,
 // joint, and contact and can be expensive when called repeatedly.
 func validateSolverSets(w *world) {
-	if w.bodyIdPool.idCapacity() != len(w.bodies) {
+	if w.bodyIdPool.IdCapacity() != len(w.bodies) {
 		panic("box2d: the body pool and the body array disagree")
 	}
-	if w.solverSetIdPool.idCapacity() != len(w.solverSets) {
+	if w.solverSetIdPool.IdCapacity() != len(w.solverSets) {
 		panic("box2d: the set pool and the set array disagree")
 	}
-	if w.islandIdPool.idCapacity() != len(w.islands) {
+	if w.islandIdPool.IdCapacity() != len(w.islands) {
 		panic("box2d: the island pool and the island array disagree")
 	}
 
-	if w.contactIdPool.idCapacity() != len(w.contacts) {
+	if w.contactIdPool.IdCapacity() != len(w.contacts) {
 		panic("box2d: the contact pool and the contact array disagree")
 	}
-	if w.jointIdPool.idCapacity() != len(w.joints) {
+	if w.jointIdPool.IdCapacity() != len(w.joints) {
 		panic("box2d: the joint pool and the joint array disagree")
 	}
 
@@ -691,15 +693,15 @@ func validateSolverSets(w *world) {
 		}
 	}
 
-	if activeSetCount != w.solverSetIdPool.idCount() {
+	if activeSetCount != w.solverSetIdPool.IdCount() {
 		panic("box2d: the live set count and the set pool disagree")
 	}
 
-	if totalBodyCount != w.bodyIdPool.idCount() {
+	if totalBodyCount != w.bodyIdPool.IdCount() {
 		panic("box2d: the body count and the body pool disagree")
 	}
 
-	if totalIslandCount != w.islandIdPool.idCount() {
+	if totalIslandCount != w.islandIdPool.IdCount() {
 		panic("box2d: the island count and the island pool disagree")
 	}
 
@@ -724,10 +726,10 @@ func validateSolverSets(w *world) {
 			if colorIndex < overflowIndex {
 				bodyA := &w.bodies[bodyIdA]
 				bodyB := &w.bodies[bodyIdB]
-				if color.bodySet.getBit(bodyIdA) != (bodyA.bodyType == DynamicBody) {
+				if color.bodySet.GetBit(bodyIdA) != (bodyA.bodyType == DynamicBody) {
 					panic("box2d: the color bit of body A is wrong")
 				}
-				if color.bodySet.getBit(bodyIdB) != (bodyB.bodyType == DynamicBody) {
+				if color.bodySet.GetBit(bodyIdB) != (bodyB.bodyType == DynamicBody) {
 					panic("box2d: the color bit of body B is wrong")
 				}
 			}
@@ -747,24 +749,24 @@ func validateSolverSets(w *world) {
 			if colorIndex < overflowIndex {
 				bodyA := &w.bodies[bodyIdA]
 				bodyB := &w.bodies[bodyIdB]
-				if color.bodySet.getBit(bodyIdA) != (bodyA.bodyType == DynamicBody) {
+				if color.bodySet.GetBit(bodyIdA) != (bodyA.bodyType == DynamicBody) {
 					panic("box2d: the color bit of joint body A is wrong")
 				}
-				if color.bodySet.getBit(bodyIdB) != (bodyB.bodyType == DynamicBody) {
+				if color.bodySet.GetBit(bodyIdB) != (bodyB.bodyType == DynamicBody) {
 					panic("box2d: the color bit of joint body B is wrong")
 				}
 			}
 		}
 	}
 
-	if totalContactCount != w.contactIdPool.idCount() {
+	if totalContactCount != w.contactIdPool.IdCount() {
 		panic("box2d: the contact count and the contact pool disagree")
 	}
-	if totalContactCount != w.broadPhase.pairSet.count {
+	if totalContactCount != w.broadPhase.pairSet.Count {
 		panic("box2d: the contact count and the pair set disagree")
 	}
 
-	if totalJointCount != w.jointIdPool.idCount() {
+	if totalJointCount != w.jointIdPool.IdCount() {
 		panic("box2d: the joint count and the joint pool disagree")
 	}
 }
@@ -1033,8 +1035,8 @@ func (worldId WorldId) GetAwakeBodyCount() int {
 func (worldId WorldId) GetCounters() Counters {
 	w := getWorldFromId(worldId)
 	result := Counters{
-		BodyCount: w.bodyIdPool.idCount(), ShapeCount: w.shapeIdPool.idCount(), ContactCount: w.contactIdPool.idCount(),
-		JointCount: w.jointIdPool.idCount(), IslandCount: w.islandIdPool.idCount(), StackUsed: getMaxArenaAllocation(&w.arena),
+		BodyCount: w.bodyIdPool.IdCount(), ShapeCount: w.shapeIdPool.IdCount(), ContactCount: w.contactIdPool.IdCount(),
+		JointCount: w.jointIdPool.IdCount(), IslandCount: w.islandIdPool.IdCount(), StackUsed: container.GetMaxArenaAllocation(&w.arena),
 		StaticTreeHeight: w.broadPhase.trees[StaticBody].getHeight(),
 		TaskCount:        w.taskCount,
 	}
@@ -1061,23 +1063,23 @@ func (id WorldId) DumpMemoryStats(w io.Writer) {
 	wd := getWorldFromId(id)
 
 	_, _ = fmt.Fprintf(w, "id pools\n")
-	_, _ = fmt.Fprintf(w, "body ids: %d\n", wd.bodyIdPool.byteCount())
-	_, _ = fmt.Fprintf(w, "solver set ids: %d\n", wd.solverSetIdPool.byteCount())
-	_, _ = fmt.Fprintf(w, "joint ids: %d\n", wd.jointIdPool.byteCount())
-	_, _ = fmt.Fprintf(w, "contact ids: %d\n", wd.contactIdPool.byteCount())
-	_, _ = fmt.Fprintf(w, "island ids: %d\n", wd.islandIdPool.byteCount())
-	_, _ = fmt.Fprintf(w, "shape ids: %d\n", wd.shapeIdPool.byteCount())
-	_, _ = fmt.Fprintf(w, "chain ids: %d\n", wd.chainIdPool.byteCount())
+	_, _ = fmt.Fprintf(w, "body ids: %d\n", wd.bodyIdPool.ByteCount())
+	_, _ = fmt.Fprintf(w, "solver set ids: %d\n", wd.solverSetIdPool.ByteCount())
+	_, _ = fmt.Fprintf(w, "joint ids: %d\n", wd.jointIdPool.ByteCount())
+	_, _ = fmt.Fprintf(w, "contact ids: %d\n", wd.contactIdPool.ByteCount())
+	_, _ = fmt.Fprintf(w, "island ids: %d\n", wd.islandIdPool.ByteCount())
+	_, _ = fmt.Fprintf(w, "shape ids: %d\n", wd.shapeIdPool.ByteCount())
+	_, _ = fmt.Fprintf(w, "chain ids: %d\n", wd.chainIdPool.ByteCount())
 	_, _ = fmt.Fprintf(w, "\n")
 
 	_, _ = fmt.Fprintf(w, "world arrays\n")
-	_, _ = fmt.Fprintf(w, "bodies: %d\n", sliceBytes(wd.bodies))
-	_, _ = fmt.Fprintf(w, "solver sets: %d\n", sliceBytes(wd.solverSets))
-	_, _ = fmt.Fprintf(w, "joints: %d\n", sliceBytes(wd.joints))
-	_, _ = fmt.Fprintf(w, "contacts: %d\n", sliceBytes(wd.contacts))
-	_, _ = fmt.Fprintf(w, "islands: %d\n", sliceBytes(wd.islands))
-	_, _ = fmt.Fprintf(w, "shapes: %d\n", sliceBytes(wd.shapes))
-	_, _ = fmt.Fprintf(w, "chains: %d\n", sliceBytes(wd.chainShapes))
+	_, _ = fmt.Fprintf(w, "bodies: %d\n", container.SliceBytes(wd.bodies))
+	_, _ = fmt.Fprintf(w, "solver sets: %d\n", container.SliceBytes(wd.solverSets))
+	_, _ = fmt.Fprintf(w, "joints: %d\n", container.SliceBytes(wd.joints))
+	_, _ = fmt.Fprintf(w, "contacts: %d\n", container.SliceBytes(wd.contacts))
+	_, _ = fmt.Fprintf(w, "islands: %d\n", container.SliceBytes(wd.islands))
+	_, _ = fmt.Fprintf(w, "shapes: %d\n", container.SliceBytes(wd.shapes))
+	_, _ = fmt.Fprintf(w, "chains: %d\n", container.SliceBytes(wd.chainShapes))
 	_, _ = fmt.Fprintf(w, "\n")
 
 	_, _ = fmt.Fprintf(w, "broad-phase\n")
@@ -1085,7 +1087,7 @@ func (id WorldId) DumpMemoryStats(w io.Writer) {
 	_, _ = fmt.Fprintf(w, "kinematic tree: %d\n", wd.broadPhase.trees[KinematicBody].byteCount())
 	_, _ = fmt.Fprintf(w, "dynamic tree: %d\n", wd.broadPhase.trees[DynamicBody].byteCount())
 	pairSet := &wd.broadPhase.pairSet
-	_, _ = fmt.Fprintf(w, "pairSet: %d (%d, %d)\n", pairSet.byteCount(), pairSet.count, len(pairSet.items))
+	_, _ = fmt.Fprintf(w, "pairSet: %d (%d, %d)\n", pairSet.ByteCount(), pairSet.Count, len(pairSet.Items))
 	_, _ = fmt.Fprintf(w, "\n")
 
 	var bodySimCapacity, bodyStateCapacity, jointSimCapacity, contactSimCapacity, islandSimCapacity int
@@ -1107,14 +1109,14 @@ func (id WorldId) DumpMemoryStats(w io.Writer) {
 	_, _ = fmt.Fprintf(w, "joint sim: %d\n", jointSimCapacity*int(unsafe.Sizeof(jointSim{})))
 	_, _ = fmt.Fprintf(w, "contact sim: %d\n", contactSimCapacity*int(unsafe.Sizeof(contactSim{})))
 	// The reference multiplies by sizeof(int) here, a bug; the port uses the
-	// actual island sim size. See DIVERGENCES.md D-015.
+	// actual island sim size. See docs/DIVERGENCES.md D-015.
 	_, _ = fmt.Fprintf(w, "island sim: %d\n", islandSimCapacity*int(unsafe.Sizeof(islandSim{})))
 	_, _ = fmt.Fprintf(w, "\n")
 
 	var bodyBitSetBytes, graphContactSimCapacity, graphJointSimCapacity int
 	for i := range graphColorCount {
 		color := &wd.constraintGraph.colors[i]
-		bodyBitSetBytes += color.bodySet.byteCount()
+		bodyBitSetBytes += color.bodySet.ByteCount()
 		graphContactSimCapacity += cap(color.contactSims)
 		graphJointSimCapacity += cap(color.jointSims)
 	}
@@ -1125,7 +1127,7 @@ func (id WorldId) DumpMemoryStats(w io.Writer) {
 	_, _ = fmt.Fprintf(w, "contact sim: %d\n", graphContactSimCapacity*int(unsafe.Sizeof(contactSim{})))
 	_, _ = fmt.Fprintf(w, "\n")
 
-	_, _ = fmt.Fprintf(w, "stack allocator: %d\n\n", getArenaCapacity(&wd.arena))
+	_, _ = fmt.Fprintf(w, "stack allocator: %d\n\n", container.GetArenaCapacity(&wd.arena))
 }
 
 // SetUserData attaches application data to the world.
@@ -1218,10 +1220,10 @@ type taskContext struct {
 	// contactStateBitSet marks the contacts whose touch state changed in
 	// the collide pass, by contact id, because the sims move between the
 	// touching and the non-touching arrays.
-	contactStateBitSet bitSet
+	contactStateBitSet container.BitSet
 
 	// awakeIslandBitSet marks the awake islands by local index.
-	awakeIslandBitSet bitSet
+	awakeIslandBitSet container.BitSet
 
 	// recycledContactCount counts the contacts this worker recycled in the
 	// last step.
@@ -1229,11 +1231,11 @@ type taskContext struct {
 
 	// jointStateBitSet marks the joints whose reaction crossed a threshold,
 	// by joint id.
-	jointStateBitSet bitSet
+	jointStateBitSet container.BitSet
 
 	// hitEventBitSet marks the contacts with a hit event candidate, by
 	// contact id; hasHitEvents is set with the first bit.
-	hitEventBitSet bitSet
+	hitEventBitSet container.BitSet
 	hasHitEvents   bool
 
 	// pairKeys holds the new shape pair keys this worker found. It keeps
@@ -1323,12 +1325,12 @@ func validateConnectivity(w *world) {
 	for bodyIndex := range w.bodies {
 		b := &w.bodies[bodyIndex]
 		if b.id == nullIndex {
-			if !w.bodyIdPool.isFreeId(bodyIndex) {
+			if !w.bodyIdPool.IsFreeId(bodyIndex) {
 				panic("box2d: a free body slot holds a used id")
 			}
 			continue
 		}
-		if !w.bodyIdPool.isUsedId(bodyIndex) {
+		if !w.bodyIdPool.IsUsedId(bodyIndex) {
 			panic("box2d: a live body holds a free id")
 		}
 		if bodyIndex != b.id {
@@ -1397,7 +1399,7 @@ func validateConnectivity(w *world) {
 // Only the tests call it. It corresponds to b2ValidateContacts in
 // src/world.c.
 func validateContacts(w *world) {
-	if len(w.contacts) != w.contactIdPool.idCapacity() {
+	if len(w.contacts) != w.contactIdPool.IdCapacity() {
 		panic("box2d: the contact array and the id pool differ in capacity")
 	}
 	allocatedContactCount := 0
@@ -1453,7 +1455,7 @@ func validateContacts(w *world) {
 		}
 	}
 
-	if allocatedContactCount != w.contactIdPool.idCount() {
+	if allocatedContactCount != w.contactIdPool.IdCount() {
 		panic("box2d: the live contact count and the id pool differ")
 	}
 }
@@ -1980,7 +1982,7 @@ func (ctx *explosionContext) explosionCallback(_ int, userData uint64) bool {
 	}
 
 	direction := closestPoint.Sub(localPosition)
-	// D-012: the guard reads the scalar mode; see DIVERGENCES.md.
+	// D-012: the guard reads the scalar mode; see docs/DIVERGENCES.md.
 	if QFromInt(100).Mul(scalarEpsilonSq).Less(direction.LenSq()) {
 		direction = direction.Normalize()
 	} else {
@@ -2182,7 +2184,7 @@ func (ctx *drawContext) drawQueryCallback(_ int, userData uint64) bool {
 	body := &w.bodies[shape.bodyId]
 	sim := getBodySim(w, body)
 
-	w.debugBodySet.setBit(shape.bodyId)
+	w.debugBodySet.SetBit(shape.bodyId)
 
 	if draw.DrawShapes {
 		drawShape(draw, shape, sim.transform, drawShapeColor(body, sim, shape), draw.DrawChainNormals)
@@ -2304,10 +2306,10 @@ func (worldId WorldId) Draw(draw *DebugDraw) {
 		panic("box2d: invalid drawing bounds")
 	}
 
-	setBitCountAndClear(&w.debugBodySet, w.bodyIdPool.idCapacity())
-	setBitCountAndClear(&w.debugJointSet, w.jointIdPool.idCapacity())
-	setBitCountAndClear(&w.debugContactSet, w.contactIdPool.idCapacity())
-	setBitCountAndClear(&w.debugIslandSet, w.islandIdPool.idCapacity())
+	container.SetBitCountAndClear(&w.debugBodySet, w.bodyIdPool.IdCapacity())
+	container.SetBitCountAndClear(&w.debugJointSet, w.jointIdPool.IdCapacity())
+	container.SetBitCountAndClear(&w.debugContactSet, w.contactIdPool.IdCapacity())
+	container.SetBitCountAndClear(&w.debugIslandSet, w.islandIdPool.IdCapacity())
 
 	ctx := drawContext{world: w, draw: draw}
 	for i := range w.broadPhase.trees {
@@ -2315,7 +2317,7 @@ func (worldId WorldId) Draw(draw *DebugDraw) {
 	}
 
 	offset := Vec2{X: QMustParse("0.1"), Y: QMustParse("0.1")}
-	for k, word := range w.debugBodySet.bits {
+	for k, word := range w.debugBodySet.Bits {
 		for word != 0 {
 			bodyId := 64*k + bits.TrailingZeros64(word)
 			body := &w.bodies[bodyId]
@@ -2343,9 +2345,9 @@ func (worldId WorldId) Draw(draw *DebugDraw) {
 					joint := &w.joints[jointId]
 
 					// avoid double draw
-					if !w.debugJointSet.getBit(jointId) {
+					if !w.debugJointSet.GetBit(jointId) {
 						drawJoint(draw, w, joint)
-						w.debugJointSet.setBit(jointId)
+						w.debugJointSet.SetBit(jointId)
 					}
 
 					jointKey = joint.edges[edgeIndex].nextKey
@@ -2359,16 +2361,16 @@ func (worldId WorldId) Draw(draw *DebugDraw) {
 					contactKey = contact.edges[edgeIndex].nextKey
 
 					// avoid double draw
-					if !w.debugContactSet.getBit(contactId) {
+					if !w.debugContactSet.GetBit(contactId) {
 						drawContactPoints(draw, w, contact)
-						w.debugContactSet.setBit(contactId)
+						w.debugContactSet.SetBit(contactId)
 					}
 				}
 			}
 
 			if draw.DrawIslands {
 				islandId := body.islandId
-				if islandId != nullIndex && !w.debugIslandSet.getBit(islandId) {
+				if islandId != nullIndex && !w.debugIslandSet.GetBit(islandId) {
 					// The reference skips an island without a set by a
 					// continue that would revisit the body; a live body's
 					// island always has a set, so the port only guards it.
@@ -2376,7 +2378,7 @@ func (worldId WorldId) Draw(draw *DebugDraw) {
 					if island.setIndex != nullIndex {
 						drawIsland(draw, w, island)
 					}
-					w.debugIslandSet.setBit(islandId)
+					w.debugIslandSet.SetBit(islandId)
 				}
 			}
 

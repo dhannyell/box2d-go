@@ -5,6 +5,8 @@ import (
 	"slices"
 	"sync/atomic"
 	"time"
+
+	"github.com/dhannyell/box2d-go/internal/container"
 )
 
 // millisecondsSince returns the elapsed wall-clock time since start, in
@@ -192,14 +194,14 @@ func (worldId WorldId) Step(timeStep Q, subStepCount int) {
 
 	w.profile.Step = millisecondsSince(stepStart)
 
-	if getArenaAllocation(&w.arena) != 0 {
+	if container.GetArenaAllocation(&w.arena) != 0 {
 		panic("box2d: the arena is not empty after the step")
 	}
 
-	w.maxCapacity.arenaByteCount = max(w.maxCapacity.arenaByteCount, getMaxArenaAllocation(&w.arena))
+	w.maxCapacity.arenaByteCount = max(w.maxCapacity.arenaByteCount, container.GetMaxArenaAllocation(&w.arena))
 
 	// Ensure stack is large enough
-	w.arena.grow()
+	w.arena.Grow()
 
 	// Swap end event array buffers
 	w.endEventArrayIndex = 1 - w.endEventArrayIndex
@@ -234,7 +236,7 @@ func collideTask(startIndex, endIndex, workerIndex int, context *stepContext) {
 		if !overlap {
 			cs.simFlags |= simDisjoint
 			cs.simFlags &^= simTouchingFlag
-			taskContext.contactStateBitSet.setBit(contactId)
+			taskContext.contactStateBitSet.SetBit(contactId)
 		} else {
 			wasTouching := cs.simFlags&simTouchingFlag != 0
 
@@ -341,10 +343,10 @@ func collideTask(startIndex, endIndex, workerIndex int, context *stepContext) {
 			// State changes that affect island connectivity. Also affects contact events.
 			if touching && !wasTouching {
 				cs.simFlags |= simStartedTouching
-				taskContext.contactStateBitSet.setBit(contactId)
+				taskContext.contactStateBitSet.SetBit(contactId)
 			} else if !touching && wasTouching {
 				cs.simFlags |= simStoppedTouching
-				taskContext.contactStateBitSet.setBit(contactId)
+				taskContext.contactStateBitSet.SetBit(contactId)
 			}
 
 			if touching {
@@ -444,7 +446,7 @@ func addNonTouchingContact(w *world, c *contact, cs *contactSim) {
 func removeNonTouchingContact(w *world, setIndex, localIndex int) {
 	set := &w.solverSets[setIndex]
 	var movedIndex int
-	set.contactSims, movedIndex = removeSwapNoClear(set.contactSims, localIndex)
+	set.contactSims, movedIndex = container.RemoveSwapNoClear(set.contactSims, localIndex)
 	if movedIndex != nullIndex {
 		movedContactSim := &set.contactSims[localIndex]
 		movedContact := &w.contacts[movedContactSim.contactId]
@@ -477,9 +479,9 @@ func collide(context *stepContext) {
 	}
 
 	// Contact bit set on ids because contact pointers are unstable as they move between touching and not touching.
-	contactIdCapacity := w.contactIdPool.idCapacity()
+	contactIdCapacity := w.contactIdPool.IdCapacity()
 	for i := range w.workerCount {
-		setBitCountAndClear(&w.taskContexts[i].contactStateBitSet, contactIdCapacity)
+		container.SetBitCountAndClear(&w.taskContexts[i].contactStateBitSet, contactIdCapacity)
 		w.taskContexts[i].recycledContactCount = 0
 	}
 
@@ -505,7 +507,7 @@ func collide(context *stepContext) {
 	// Serially update contact state
 	bitSet := &w.taskContexts[0].contactStateBitSet
 	for i := 1; i < w.workerCount; i++ {
-		inPlaceUnion(bitSet, &w.taskContexts[i].contactStateBitSet)
+		container.InPlaceUnion(bitSet, &w.taskContexts[i].contactStateBitSet)
 	}
 
 	awake := &w.solverSets[awakeSet]
@@ -513,8 +515,8 @@ func collide(context *stepContext) {
 	endEventArrayIndex := w.endEventArrayIndex
 
 	// Process contact state changes. Iterate over set bits
-	for k := range bitSet.bits {
-		bitsWord := bitSet.bits[k]
+	for k := range bitSet.Bits {
+		bitsWord := bitSet.Bits[k]
 		for bitsWord != 0 {
 			ctz := bits.TrailingZeros64(bitsWord)
 			contactId := 64*k + ctz

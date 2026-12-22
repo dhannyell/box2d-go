@@ -15,7 +15,7 @@ const maxRestitutionIterations = 63
 
 // A length is a meter. The reference lets an application rescale its
 // tolerances; this package does not, because a world that rescales them
-// stops matching a world that does not. See DIVERGENCES.md.
+// stops matching a world that does not. See docs/DIVERGENCES.md.
 var (
 	// upstream 0.005f * b2_lengthUnitsPerMeter
 	linearSlop = QMustParse("0.005")

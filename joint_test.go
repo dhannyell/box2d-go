@@ -96,8 +96,8 @@ func TestEachJointTypeTakesItsOwnColor(t *testing.T) {
 	for _, jointId := range ids {
 		DestroyJoint(jointId)
 	}
-	if w.jointIdPool.idCount() != 0 || bodyA.jointCount != 0 || bodyB.jointCount != 0 {
-		t.Errorf("%d joints survive; the bodies count %d and %d", w.jointIdPool.idCount(), bodyA.jointCount, bodyB.jointCount)
+	if w.jointIdPool.IdCount() != 0 || bodyA.jointCount != 0 || bodyB.jointCount != 0 {
+		t.Errorf("%d joints survive; the bodies count %d and %d", w.jointIdPool.IdCount(), bodyA.jointCount, bodyB.jointCount)
 	}
 	validateWorld(w)
 }
@@ -122,8 +122,8 @@ func TestJointToAStaticBodyKeepsTheColorFree(t *testing.T) {
 		t.Fatalf("the joint is in set %d color %d", j.setIndex, j.colorIndex)
 	}
 	color := &w.constraintGraph.colors[j.colorIndex]
-	if color.bodySet.getBit(ground.id) || !color.bodySet.getBit(bodyA.id) {
-		t.Errorf("the color bits are wrong: ground %v, body %v", color.bodySet.getBit(ground.id), color.bodySet.getBit(bodyA.id))
+	if color.bodySet.GetBit(ground.id) || !color.bodySet.GetBit(bodyA.id) {
+		t.Errorf("the color bits are wrong: ground %v, body %v", color.bodySet.GetBit(ground.id), color.bodySet.GetBit(bodyA.id))
 	}
 	if j.islandId != bodyA.islandId {
 		t.Errorf("the joint is in island %d, the body in %d", j.islandId, bodyA.islandId)
@@ -232,7 +232,7 @@ func TestJointWithoutCollisionRemovesTheContact(t *testing.T) {
 
 	dt := stepDt()
 	worldId.Step(dt, 4)
-	if w.contactIdPool.idCount() != 1 {
+	if w.contactIdPool.IdCount() != 1 {
 		t.Fatalf("the contact did not survive the first step")
 	}
 
@@ -240,14 +240,14 @@ func TestJointWithoutCollisionRemovesTheContact(t *testing.T) {
 	def.Base.BodyIdA, def.Base.BodyIdB = groundId, boxId
 	CreateRevoluteJoint(worldId, &def)
 
-	if w.contactIdPool.idCount() != 0 || box.contactCount != 0 {
-		t.Errorf("the contact survives the joint: %d contacts", w.contactIdPool.idCount())
+	if w.contactIdPool.IdCount() != 0 || box.contactCount != 0 {
+		t.Errorf("the contact survives the joint: %d contacts", w.contactIdPool.IdCount())
 	}
 	if shouldBodiesCollide(w, &w.bodies[0], box) {
 		t.Errorf("shouldBodiesCollide accepts the filtered pair")
 	}
 	worldId.Step(dt, 4)
-	if w.contactIdPool.idCount() != 0 {
+	if w.contactIdPool.IdCount() != 0 {
 		t.Errorf("the next step recreated the contact")
 	}
 	validateWorld(w)
@@ -273,8 +273,8 @@ func TestDestroyBodyDestroysItsJoints(t *testing.T) {
 
 	bodyB := getBodyFullId(w, idB)
 	bodyC := getBodyFullId(w, idC)
-	if w.jointIdPool.idCount() != 0 || bodyB.jointCount != 0 || bodyC.jointCount != 0 {
-		t.Errorf("%d joints survive; B counts %d, C counts %d", w.jointIdPool.idCount(), bodyB.jointCount, bodyC.jointCount)
+	if w.jointIdPool.IdCount() != 0 || bodyB.jointCount != 0 || bodyC.jointCount != 0 {
+		t.Errorf("%d joints survive; B counts %d, C counts %d", w.jointIdPool.IdCount(), bodyB.jointCount, bodyC.jointCount)
 	}
 	if bodyB.headJointKey != nullIndex || bodyC.headJointKey != nullIndex {
 		t.Errorf("the body lists still point at a joint")
@@ -369,8 +369,8 @@ func TestSetCollideConnectedTogglesContact(t *testing.T) {
 
 	dt := stepDt()
 	worldId.Step(dt, 4)
-	if w.contactIdPool.idCount() != 0 {
-		t.Fatalf("the filtered boxes have %d contacts, want 0", w.contactIdPool.idCount())
+	if w.contactIdPool.IdCount() != 0 {
+		t.Fatalf("the filtered boxes have %d contacts, want 0", w.contactIdPool.IdCount())
 	}
 	if events := worldId.GetContactEvents(); len(events.BeginEvents) != 0 {
 		t.Fatalf("the filtered step reports %d begin events, want 0", len(events.BeginEvents))

@@ -279,9 +279,9 @@ func TestStepIsWorkerCountIndependent(t *testing.T) {
 			}
 			w := getWorldFromId(worldId)
 			beforeSplit := w.splitIslandId
-			beforeIslands := w.islandIdPool.idCount()
+			beforeIslands := w.islandIdPool.IdCount()
 			worldId.Step(dt, 4)
-			if beforeSplit != nullIndex && w.splitIslandId == nullIndex && beforeIslands < w.islandIdPool.idCount() {
+			if beforeSplit != nullIndex && w.splitIslandId == nullIndex && beforeIslands < w.islandIdPool.IdCount() {
 				splitCount++
 			}
 			if step%30 == 0 {

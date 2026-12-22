@@ -2,6 +2,8 @@ package b2
 
 import (
 	"testing"
+
+	"github.com/dhannyell/box2d-go/internal/container"
 )
 
 // startTouching creates a contact between the first shapes of two bodies
@@ -28,7 +30,7 @@ func startTouching(t *testing.T, w *world, idA, idB BodyId) *contact {
 
 	// Remove the non-touching sim from the awake set.
 	var movedIndex int
-	awake.contactSims, movedIndex = removeSwapNoClear(awake.contactSims, localIndex)
+	awake.contactSims, movedIndex = container.RemoveSwapNoClear(awake.contactSims, localIndex)
 	if movedIndex != nullIndex {
 		movedContact := &w.contacts[awake.contactSims[localIndex].contactId]
 		movedContact.localIndex = localIndex
@@ -69,12 +71,12 @@ func TestGraphColorsSeparateSharedBodies(t *testing.T) {
 
 	// The bits of a color follow its contacts.
 	color0 := &w.constraintGraph.colors[0]
-	if !color0.bodySet.getBit(bodyA.id) || color0.bodySet.getBit(getBodyFullId(w, idC).id) {
+	if !color0.bodySet.GetBit(bodyA.id) || color0.bodySet.GetBit(getBodyFullId(w, idC).id) {
 		t.Errorf("color 0 marks the wrong bodies")
 	}
 
 	destroyContact(w, cAB, false)
-	if color0.bodySet.getBit(bodyA.id) || len(color0.contactSims) != 0 {
+	if color0.bodySet.GetBit(bodyA.id) || len(color0.contactSims) != 0 {
 		t.Errorf("the destroy left color 0 with bits or sims")
 	}
 	if cBC.colorIndex != 1 || getContactSim(w, cBC).contactId != cBC.contactId {
@@ -113,7 +115,7 @@ func TestStaticContactTakesTheTopColor(t *testing.T) {
 	}
 
 	ground := getBodyFullId(w, groundId)
-	if w.constraintGraph.colors[overflowIndex-1].bodySet.getBit(ground.id) {
+	if w.constraintGraph.colors[overflowIndex-1].bodySet.GetBit(ground.id) {
 		t.Errorf("the static color marks the static body")
 	}
 }
@@ -142,8 +144,8 @@ func TestGraphOverflowTakesTheRest(t *testing.T) {
 		}
 	}
 	overflow := &w.constraintGraph.colors[overflowIndex]
-	if len(overflow.contactSims) != 2 || overflow.bodySet.bits != nil {
-		t.Errorf("the overflow holds %d sims and a body set of %d blocks", len(overflow.contactSims), len(overflow.bodySet.bits))
+	if len(overflow.contactSims) != 2 || overflow.bodySet.Bits != nil {
+		t.Errorf("the overflow holds %d sims and a body set of %d blocks", len(overflow.contactSims), len(overflow.bodySet.Bits))
 	}
 	validateSolverSets(w)
 }
@@ -168,7 +170,7 @@ func TestJointColorsFollowTheBodies(t *testing.T) {
 	if jGA.colorIndex != staticColor {
 		t.Fatalf("the static joint took color %d, want %d", jGA.colorIndex, staticColor)
 	}
-	if w.constraintGraph.colors[staticColor].bodySet.getBit(ground.id) || !w.constraintGraph.colors[staticColor].bodySet.getBit(bodyA.id) {
+	if w.constraintGraph.colors[staticColor].bodySet.GetBit(ground.id) || !w.constraintGraph.colors[staticColor].bodySet.GetBit(bodyA.id) {
 		t.Errorf("the static color marks the wrong body")
 	}
 

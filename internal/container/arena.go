@@ -1,4 +1,4 @@
-package b2
+package container
 
 import "unsafe"
 
@@ -11,10 +11,10 @@ type arenaEntry struct {
 	usedHeap bool
 }
 
-// arenaAllocator is the stack-like scratch allocator for one step.
+// ArenaAllocator is the stack-like scratch allocator for one step.
 // Allocate and free calls must nest. It corresponds to b2ArenaAllocator
 // in src/arena_allocator.h; the capacity is len(data).
-type arenaAllocator struct {
+type ArenaAllocator struct {
 	data          []byte
 	index         int
 	allocation    int
@@ -26,43 +26,43 @@ type arenaAllocator struct {
 // reference.
 const arenaInitialEntryCapacity = 32
 
-// createArenaAllocator returns an arena with the given byte capacity.
-func createArenaAllocator(capacity int) arenaAllocator {
+// CreateArenaAllocator returns an arena with the given byte capacity.
+func CreateArenaAllocator(capacity int) ArenaAllocator {
 	if capacity < 0 {
 		panic("box2d: negative arena capacity")
 	}
-	return arenaAllocator{
+	return ArenaAllocator{
 		data:    make([]byte, capacity),
 		entries: make([]arenaEntry, 0, arenaInitialEntryCapacity),
 	}
 }
 
-// destroyArenaAllocator releases the arena storage. Go would reclaim the
+// DestroyArenaAllocator releases the arena storage. Go would reclaim the
 // slices eventually; clearing them here preserves the explicit lifetime of
 // b2DestroyArenaAllocator in src/arena_allocator.c.
-func destroyArenaAllocator(a *arenaAllocator) {
-	*a = arenaAllocator{}
+func DestroyArenaAllocator(a *ArenaAllocator) {
+	*a = ArenaAllocator{}
 }
 
-// getArenaCapacity returns the number of bytes reserved by the arena.
-func getArenaCapacity(a *arenaAllocator) int {
+// GetArenaCapacity returns the number of bytes reserved by the arena.
+func GetArenaCapacity(a *ArenaAllocator) int {
 	return len(a.data)
 }
 
-// getArenaAllocation returns the number of bytes in live allocations.
-func getArenaAllocation(a *arenaAllocator) int {
+// GetArenaAllocation returns the number of bytes in live allocations.
+func GetArenaAllocation(a *ArenaAllocator) int {
 	return a.allocation
 }
 
-// getMaxArenaAllocation returns the largest live allocation total observed.
-func getMaxArenaAllocation(a *arenaAllocator) int {
+// GetMaxArenaAllocation returns the largest live allocation total observed.
+func GetMaxArenaAllocation(a *ArenaAllocator) int {
 	return a.maxAllocation
 }
 
-// allocateItem returns scratch memory for the current step. The reference
+// AllocateItem returns scratch memory for the current step. The reference
 // rounds every size up to a multiple of 32 bytes for SIMD alignment; the
 // port keeps the rounding so the accounting numbers match.
-func (a *arenaAllocator) allocateItem(size int, name string) []byte {
+func (a *ArenaAllocator) AllocateItem(size int, name string) []byte {
 	if size < 0 {
 		panic("box2d: negative arena allocation")
 	}
@@ -91,9 +91,9 @@ func (a *arenaAllocator) allocateItem(size int, name string) []byte {
 	return entry.data
 }
 
-// freeItem returns the most recent allocation. It panics when mem is not
+// FreeItem returns the most recent allocation. It panics when mem is not
 // the top entry, because allocate and free must nest.
-func (a *arenaAllocator) freeItem(mem []byte) {
+func (a *ArenaAllocator) FreeItem(mem []byte) {
 	entryCount := len(a.entries)
 	if entryCount == 0 {
 		panic("box2d: free on an empty arena")
@@ -109,9 +109,9 @@ func (a *arenaAllocator) freeItem(mem []byte) {
 	a.entries = a.entries[:entryCount-1]
 }
 
-// grow resizes the arena to fit the peak usage plus headroom. The arena
+// Grow resizes the arena to fit the peak usage plus headroom. The arena
 // must be empty; the reference grows between steps only.
-func (a *arenaAllocator) grow() {
+func (a *ArenaAllocator) Grow() {
 	if a.allocation != 0 {
 		panic("box2d: grow on an arena in use")
 	}
@@ -120,12 +120,12 @@ func (a *arenaAllocator) grow() {
 	}
 }
 
-// arenaSlice returns a typed scratch slice of count elements over one
-// arena item, plus the item for freeItem. The reference casts the bytes
+// ArenaSlice returns a typed scratch slice of count elements over one
+// arena item, plus the item for FreeItem. The reference casts the bytes
 // in place; the port uses unsafe.Slice so the arena accounting matches.
-func arenaSlice[T any](a *arenaAllocator, count int, name string) ([]T, []byte) {
+func ArenaSlice[T any](a *ArenaAllocator, count int, name string) ([]T, []byte) {
 	var zero T
-	mem := a.allocateItem(count*int(unsafe.Sizeof(zero)), name)
+	mem := a.AllocateItem(count*int(unsafe.Sizeof(zero)), name)
 	if count == 0 {
 		return nil, mem
 	}

@@ -5,6 +5,8 @@ package b2
 import (
 	"slices"
 	"sync/atomic"
+
+	"github.com/dhannyell/box2d-go/internal/container"
 )
 
 // The wide family runs the colored stages of src/contact_solver_wide.inl on
@@ -691,7 +693,7 @@ func storeImpulsesTaskWide(startIndex, endIndex int, context *stepContext, worke
 
 					// Need to check total impulse because the point may be speculative and not colliding
 					if mp.NormalVelocity.Less(negHitThreshold) && zero.Less(mp.TotalNormalImpulse) {
-						taskContext.hitEventBitSet.setBit(cs.contactId)
+						taskContext.hitEventBitSet.SetBit(cs.contactId)
 						taskContext.hasHitEvents = true
 						break
 					}
@@ -855,7 +857,7 @@ func (s *wideScratch) allocateContactConstraints(w *world, context *stepContext,
 	s.contactPointers = slices.Grow(s.contactPointers[:0], paddedContactCount)[:paddedContactCount]
 	context.contacts = s.contactPointers
 
-	constraintsWide, memWide := arenaSlice[contactConstraintWide](&w.arena, wideCount, "wide contact constraint")
+	constraintsWide, memWide := container.ArenaSlice[contactConstraintWide](&w.arena, wideCount, "wide contact constraint")
 	context.contactConstraintsWide = constraintsWide
 	context.contactConstraintMemWide = memWide
 
@@ -884,7 +886,7 @@ func (s *wideScratch) allocateContactConstraints(w *world, context *stepContext,
 
 	overflowColor := &colors[overflowIndex]
 	overflowCount := len(overflowColor.contacts)
-	overflowConstraints, mem := arenaSlice[contactConstraint](&w.arena, overflowCount, "contact constraint")
+	overflowConstraints, mem := container.ArenaSlice[contactConstraint](&w.arena, overflowCount, "contact constraint")
 	overflowColor.contactConstraints = overflowConstraints
 	context.contactConstraintMem = mem
 }

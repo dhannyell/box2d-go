@@ -421,8 +421,8 @@ func TestCreateAndDestroyOrdersProduceTheSameWorld(t *testing.T) {
 	}
 
 	w1, w2 := getWorldFromId(world1), getWorldFromId(world2)
-	if w1.bodyIdPool.idCount() != w2.bodyIdPool.idCount() {
-		t.Errorf("body counts differ: %d and %d", w1.bodyIdPool.idCount(), w2.bodyIdPool.idCount())
+	if w1.bodyIdPool.IdCount() != w2.bodyIdPool.IdCount() {
+		t.Errorf("body counts differ: %d and %d", w1.bodyIdPool.IdCount(), w2.bodyIdPool.IdCount())
 	}
 	validateSolverSets(w1)
 	validateSolverSets(w2)

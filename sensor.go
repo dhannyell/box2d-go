@@ -3,6 +3,8 @@ package b2
 import (
 	"math/bits"
 	"slices"
+
+	"github.com/dhannyell/box2d-go/internal/container"
 )
 
 // shapeRef identifies one sensor visitor. It corresponds to b2Visitor in
@@ -32,7 +34,7 @@ type sensor struct {
 // sensorTaskContext stores the changed sensors of one worker. It
 // corresponds to b2SensorTaskContext in src/sensor.h.
 type sensorTaskContext struct {
-	eventBits bitSet
+	eventBits container.BitSet
 }
 
 // sensorQueryContext carries one sensor through its tree queries. It
@@ -84,7 +86,7 @@ func sensorQueryCallback(_ int, userData uint64, context *sensorQueryContext) bo
 	var cache SimplexCache
 	output := ComputeShapeDistance(&input, &cache, nil)
 
-	// D-012: the sensor guard reads the scalar mode; see DIVERGENCES.md.
+	// D-012: the sensor guard reads the scalar mode; see docs/DIVERGENCES.md.
 	if !sensorOverlaps(output.Distance) {
 		return true
 	}
@@ -185,7 +187,7 @@ func sensorTask(startIndex, endIndex, workerIndex int, context *stepContext) {
 			changed = true
 		}
 		if changed {
-			taskContext.eventBits.setBit(sensorIndex)
+			taskContext.eventBits.SetBit(sensorIndex)
 		}
 	}
 }
@@ -199,17 +201,17 @@ func overlapSensors(context *stepContext) {
 	}
 
 	for i := range w.workerCount {
-		setBitCountAndClear(&w.sensorTaskContexts[i].eventBits, len(w.sensors))
+		container.SetBitCountAndClear(&w.sensorTaskContexts[i].eventBits, len(w.sensors))
 	}
 	w.taskCount++
 	w.executor.parallelFor(len(w.sensors), 16, sensorTask, context)
 
 	eventBits := &w.sensorTaskContexts[0].eventBits
 	for i := 1; i < w.workerCount; i++ {
-		inPlaceUnion(eventBits, &w.sensorTaskContexts[i].eventBits)
+		container.InPlaceUnion(eventBits, &w.sensorTaskContexts[i].eventBits)
 	}
-	for blockIndex := range eventBits.bits {
-		bitsWord := eventBits.bits[blockIndex]
+	for blockIndex := range eventBits.Bits {
+		bitsWord := eventBits.Bits[blockIndex]
 		for bitsWord != 0 {
 			sensorIndex := 64*blockIndex + bits.TrailingZeros64(bitsWord)
 			s := &w.sensors[sensorIndex]
@@ -281,7 +283,7 @@ func destroySensor(w *world, sensorShape *shape) {
 	}
 
 	var movedIndex int
-	w.sensors, movedIndex = removeSwap(w.sensors, sensorIndex)
+	w.sensors, movedIndex = container.RemoveSwap(w.sensors, sensorIndex)
 	if movedIndex != nullIndex {
 		movedSensor := &w.sensors[sensorIndex]
 		movedSensorShape := &w.shapes[movedSensor.shapeId]
