@@ -1,5 +1,7 @@
 package b2
 
+import "github.com/dhannyell/box2d-go/internal/container"
+
 // solverSet groups the sim data of bodies that the solver treats together:
 // one static set, one disabled set, one awake set and one set per sleeping
 // island. The grouping gives the solver high memory locality.
@@ -32,7 +34,7 @@ type solverSet struct {
 // so that the next island to fall asleep can take it instead of allocating.
 func destroySolverSet(w *world, setIndex int) {
 	set := &w.solverSets[setIndex]
-	w.solverSetIdPool.freeId(setIndex)
+	w.solverSetIdPool.FreeId(setIndex)
 	spare := &w.spareSet
 	if cap(set.bodySims) > cap(spare.bodySims) {
 		spare.bodySims = set.bodySims[:0]
@@ -120,7 +122,7 @@ func wakeSolverSet(w *world, setIndex int) {
 			awake.contactSims = append(awake.contactSims, *cs)
 
 			var movedLocalIndex int
-			disabled.contactSims, movedLocalIndex = removeSwapNoClear(disabled.contactSims, localIndex)
+			disabled.contactSims, movedLocalIndex = container.RemoveSwapNoClear(disabled.contactSims, localIndex)
 			if movedLocalIndex != nullIndex {
 				// fix moved element
 				movedContactSim := &disabled.contactSims[localIndex]
@@ -204,7 +206,7 @@ func trySleepIsland(w *world, islandId int) {
 	// - identify non-touching contacts that should move to sleeping solver set or disabled set
 	// - remove old island
 	// - fix island
-	sleepSetId := w.solverSetIdPool.allocId()
+	sleepSetId := w.solverSetIdPool.AllocId()
 	if sleepSetId == len(w.solverSets) {
 		w.solverSets = append(w.solverSets, solverSet{setIndex: nullIndex})
 	}
@@ -256,7 +258,7 @@ func trySleepIsland(w *world, islandId int) {
 			sleepSet.bodySims = append(sleepSet.bodySims, *awakeSim)
 
 			var movedIndex int
-			awake.bodySims, movedIndex = removeSwapNoClear(awake.bodySims, awakeBodyIndex)
+			awake.bodySims, movedIndex = container.RemoveSwapNoClear(awake.bodySims, awakeBodyIndex)
 			if movedIndex != nullIndex {
 				// fix local index on moved element
 				movedSim := &awake.bodySims[awakeBodyIndex]
@@ -268,7 +270,7 @@ func trySleepIsland(w *world, islandId int) {
 			}
 
 			// destroy state, no need to clone
-			awake.bodyStates, _ = removeSwapNoClear(awake.bodyStates, awakeBodyIndex)
+			awake.bodyStates, _ = container.RemoveSwapNoClear(awake.bodyStates, awakeBodyIndex)
 
 			b.setIndex = sleepSetId
 			b.localIndex = sleepBodyIndex
@@ -324,7 +326,7 @@ func trySleepIsland(w *world, islandId int) {
 				disabled.contactSims = append(disabled.contactSims, *cs)
 
 				var movedLocalIndex int
-				awake.contactSims, movedLocalIndex = removeSwapNoClear(awake.contactSims, localIndex)
+				awake.contactSims, movedLocalIndex = container.RemoveSwapNoClear(awake.contactSims, localIndex)
 				if movedLocalIndex != nullIndex {
 					// fix moved element
 					movedContactSim := &awake.contactSims[localIndex]
@@ -356,8 +358,8 @@ func trySleepIsland(w *world, islandId int) {
 			// Remove bodies from graph coloring associated with this constraint
 			if colorIndex != overflowIndex {
 				// might clear a bit for a static body, but this has no effect
-				color.bodySet.clearBit(c.edges[0].bodyId)
-				color.bodySet.clearBit(c.edges[1].bodyId)
+				color.bodySet.ClearBit(c.edges[0].bodyId)
+				color.bodySet.ClearBit(c.edges[1].bodyId)
 			}
 
 			localIndex := c.localIndex
@@ -367,7 +369,7 @@ func trySleepIsland(w *world, islandId int) {
 			sleepSet.contactSims = append(sleepSet.contactSims, *awakeContactSim)
 
 			var movedLocalIndex int
-			color.contactSims, movedLocalIndex = removeSwapNoClear(color.contactSims, localIndex)
+			color.contactSims, movedLocalIndex = container.RemoveSwapNoClear(color.contactSims, localIndex)
 			if movedLocalIndex != nullIndex {
 				// fix moved element
 				movedContactSim := &color.contactSims[localIndex]
@@ -405,15 +407,15 @@ func trySleepIsland(w *world, islandId int) {
 
 			if colorIndex != overflowIndex {
 				// might clear a bit for a static body, but this has no effect
-				color.bodySet.clearBit(j.edges[0].bodyId)
-				color.bodySet.clearBit(j.edges[1].bodyId)
+				color.bodySet.ClearBit(j.edges[0].bodyId)
+				color.bodySet.ClearBit(j.edges[1].bodyId)
 			}
 
 			sleepJointIndex := len(sleepSet.jointSims)
 			sleepSet.jointSims = append(sleepSet.jointSims, *awakeJointSim)
 
 			var movedIndex int
-			color.jointSims, movedIndex = removeSwapNoClear(color.jointSims, localIndex)
+			color.jointSims, movedIndex = container.RemoveSwapNoClear(color.jointSims, localIndex)
 			if movedIndex != nullIndex {
 				// fix moved element
 				movedJointSim := &color.jointSims[localIndex]
@@ -441,7 +443,7 @@ func trySleepIsland(w *world, islandId int) {
 		sleepSet.islandSims = append(sleepSet.islandSims, islandSim{islandId: islandId})
 
 		var movedIslandIndex int
-		awake.islandSims, movedIslandIndex = removeSwapNoClear(awake.islandSims, islandIndex)
+		awake.islandSims, movedIslandIndex = container.RemoveSwapNoClear(awake.islandSims, islandIndex)
 		if movedIslandIndex != nullIndex {
 			// fix index on moved element
 			movedIslandSim := &awake.islandSims[islandIndex]
@@ -567,7 +569,7 @@ func transferBody(w *world, targetSet, sourceSet *solverSet, b *body) {
 
 	// Remove body sim from solver set that owns it
 	var movedIndex int
-	sourceSet.bodySims, movedIndex = removeSwapNoClear(sourceSet.bodySims, sourceIndex)
+	sourceSet.bodySims, movedIndex = container.RemoveSwapNoClear(sourceSet.bodySims, sourceIndex)
 	if movedIndex != nullIndex {
 		// Fix moved body index
 		movedSim := &sourceSet.bodySims[sourceIndex]
@@ -579,7 +581,7 @@ func transferBody(w *world, targetSet, sourceSet *solverSet, b *body) {
 	}
 
 	if sourceSet.setIndex == awakeSet {
-		sourceSet.bodyStates, _ = removeSwapNoClear(sourceSet.bodyStates, sourceIndex)
+		sourceSet.bodyStates, _ = container.RemoveSwapNoClear(sourceSet.bodyStates, sourceIndex)
 	} else if targetSet.setIndex == awakeSet {
 		state := identityBodyState()
 		state.flags = b.flags
@@ -634,7 +636,7 @@ func transferJoint(w *world, targetSet, sourceSet *solverSet, j *joint) {
 		removeJointFromGraph(w, j.edges[0].bodyId, j.edges[1].bodyId, colorIndex, localIndex)
 	} else {
 		var movedIndex int
-		sourceSet.jointSims, movedIndex = removeSwapNoClear(sourceSet.jointSims, localIndex)
+		sourceSet.jointSims, movedIndex = container.RemoveSwapNoClear(sourceSet.jointSims, localIndex)
 		if movedIndex != nullIndex {
 			// fix swapped element
 			movedJointSim := &sourceSet.jointSims[localIndex]

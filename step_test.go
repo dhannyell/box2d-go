@@ -728,7 +728,7 @@ func TestStepDestroysADisjointContact(t *testing.T) {
 
 	dt := stepDt()
 	worldId.Step(dt, 4)
-	if w.contactIdPool.idCount() != 1 {
+	if w.contactIdPool.IdCount() != 1 {
 		t.Fatalf("the contact did not survive the first step")
 	}
 
@@ -742,8 +742,8 @@ func TestStepDestroysADisjointContact(t *testing.T) {
 	worldId.Step(dt, 4)
 	worldId.Step(dt, 4)
 
-	if w.contactIdPool.idCount() != 0 || w.broadPhase.pairSet.count != 0 {
-		t.Errorf("the disjoint contact survives: %d contacts and %d pairs", w.contactIdPool.idCount(), w.broadPhase.pairSet.count)
+	if w.contactIdPool.IdCount() != 0 || w.broadPhase.pairSet.Count != 0 {
+		t.Errorf("the disjoint contact survives: %d contacts and %d pairs", w.contactIdPool.IdCount(), w.broadPhase.pairSet.Count)
 	}
 	if len(worldId.GetContactEvents().EndEvents) != 0 {
 		t.Errorf("a disjoint contact that never touched reported an end event")

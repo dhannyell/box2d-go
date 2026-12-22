@@ -24,7 +24,7 @@ func pointerFieldPath(t reflect.Type, path string) string {
 	return ""
 }
 
-// removeSwapNoClear leaves the vacated slot as is; a pointer in these types
+// container.RemoveSwapNoClear leaves the vacated slot as is; a pointer in these types
 // would keep garbage alive.
 func TestRemoveSwapNoClearTypesHaveNoPointers(t *testing.T) {
 	types := []reflect.Type{
@@ -103,7 +103,7 @@ func TestSleepMovesTheIsland(t *testing.T) {
 	if touching.colorIndex != nullIndex || touching.setIndex != sleepIndex {
 		t.Errorf("the touching contact keeps color %d in set %d", touching.colorIndex, touching.setIndex)
 	}
-	if w.constraintGraph.colors[0].bodySet.getBit(bodyA.id) || len(w.constraintGraph.colors[0].contactSims) != 0 {
+	if w.constraintGraph.colors[0].bodySet.GetBit(bodyA.id) || len(w.constraintGraph.colors[0].contactSims) != 0 {
 		t.Errorf("color 0 keeps the sleeping contact")
 	}
 	if ground.setIndex != disabledSet {
@@ -321,7 +321,7 @@ func TestJointSleepsAndWakesWithTheIsland(t *testing.T) {
 		t.Errorf("the sleeping set holds %d joints", len(sleepSet.jointSims))
 	}
 	color := &w.constraintGraph.colors[colorIndex]
-	if len(color.jointSims) != 0 || color.bodySet.getBit(bodyA.id) {
+	if len(color.jointSims) != 0 || color.bodySet.GetBit(bodyA.id) {
 		t.Errorf("color %d keeps the sleeping joint", colorIndex)
 	}
 	validateWorld(w)

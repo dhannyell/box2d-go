@@ -1,6 +1,10 @@
 package b2
 
-import "unsafe"
+import (
+	"unsafe"
+
+	"github.com/dhannyell/box2d-go/internal/container"
+)
 
 // This file corresponds to src/joint.h and src/joint.c of the reference.
 
@@ -951,7 +955,7 @@ func createJoint(worldId WorldId, def *JointDef, jointType JointType) (*world, j
 	maxSetIndex := max(bodyA.setIndex, bodyB.setIndex)
 
 	// Create joint id and joint
-	jointId := w.jointIdPool.allocId()
+	jointId := w.jointIdPool.AllocId()
 	if jointId == len(w.joints) {
 		w.joints = append(w.joints, joint{})
 	}
@@ -1546,7 +1550,7 @@ func destroyJointInternal(w *world, j *joint) {
 	} else {
 		set := &w.solverSets[setIndex]
 		var movedIndex int
-		set.jointSims, movedIndex = removeSwapNoClear(set.jointSims, localIndex)
+		set.jointSims, movedIndex = container.RemoveSwapNoClear(set.jointSims, localIndex)
 		if movedIndex != nullIndex {
 			// Fix moved joint
 			movedJointSim := &set.jointSims[localIndex]
@@ -1564,7 +1568,7 @@ func destroyJointInternal(w *world, j *joint) {
 	j.localIndex = nullIndex
 	j.colorIndex = nullIndex
 	j.jointId = nullIndex
-	w.jointIdPool.freeId(jointId)
+	w.jointIdPool.FreeId(jointId)
 
 	wakeBody(w, bodyA)
 	wakeBody(w, bodyB)
@@ -1745,7 +1749,7 @@ func solveJointsTask(startIndex, endIndex int, context *stepContext, colorIndex 
 		if !js.forceThreshold.Less(maxValue) && !js.torqueThreshold.Less(maxValue) {
 			continue
 		}
-		if jointStateBitSet.getBit(js.jointId) {
+		if jointStateBitSet.GetBit(js.jointId) {
 			continue
 		}
 
@@ -1755,7 +1759,7 @@ func solveJointsTask(startIndex, endIndex int, context *stepContext, colorIndex 
 		// reported.
 		if !force.Less(js.forceThreshold) || !torque.Less(js.torqueThreshold) {
 			// Flag this joint for processing.
-			jointStateBitSet.setBit(js.jointId)
+			jointStateBitSet.SetBit(js.jointId)
 		}
 	}
 }

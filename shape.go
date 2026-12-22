@@ -146,7 +146,7 @@ func updateShapeAABBs(s *shape, fatAABB *AABB, transform WorldTransform, proxyTy
 
 // createShapeInternal allocates the shape record and links it to the body.
 func createShapeInternal(w *world, b *body, transform WorldTransform, def *ShapeDef, geometry any, shapeType ShapeType) *shape {
-	shapeId := w.shapeIdPool.allocId()
+	shapeId := w.shapeIdPool.AllocId()
 
 	if shapeId == len(w.shapes) {
 		w.shapes = append(w.shapes, shape{})
@@ -395,7 +395,7 @@ func CreateChain(bodyId BodyId, def *ChainDef) ChainId {
 	b := getBodyFullId(w, bodyId)
 	transform := getBodyTransformQuick(w, b)
 
-	chainID := w.chainIdPool.allocId()
+	chainID := w.chainIdPool.AllocId()
 	if chainID == len(w.chainShapes) {
 		w.chainShapes = append(w.chainShapes, chainShape{})
 	} else if w.chainShapes[chainID].id != nullIndex {
@@ -507,7 +507,7 @@ func DestroyChain(chainId ChainId) {
 	}
 
 	freeChainData(chain)
-	w.chainIdPool.freeId(chain.id)
+	w.chainIdPool.FreeId(chain.id)
 	chain.id = nullIndex
 }
 
@@ -570,7 +570,7 @@ func destroyShapeInternal(w *world, s *shape, b *body) {
 	}
 
 	// Return shape to free list.
-	w.shapeIdPool.freeId(shapeId)
+	w.shapeIdPool.FreeId(shapeId)
 	s.id = nullIndex
 }
 

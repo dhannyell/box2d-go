@@ -2,7 +2,10 @@
 
 package b2
 
-import "math"
+import (
+	"math"
+	"testing"
+)
 
 // The trace stores radians; each mode reaches them on its own path, so the 0-ulp budget of atan2.txt holds.
 func conformanceAtan2Radians(y, x Q) Q { return atan2Radians(y, x) }
@@ -61,4 +64,10 @@ func f64Atan2(y, x float64) float64 {
 		r = -r
 	}
 	return r
+}
+
+// TestStepRejectsANaNTimeStep keeps the float-only invalid scalar case.
+func TestStepRejectsANaNTimeStep(t *testing.T) {
+	worldId := createTestWorld(t)
+	requirePanic(t, func() { worldId.Step(QFromFloat64(math.NaN()), 4) })
 }

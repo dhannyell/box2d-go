@@ -183,14 +183,14 @@ The published sample page serves the float build by default. Add
 The port is checked against traces of the reference compiled without SIMD and
 without FMA; the collision functions match the reference bit for bit in float
 mode except at three documented sites, and the fixed mode stays within measured
-budgets. See DIVERGENCES.md D-018.
+budgets. See [docs/DIVERGENCES.md](docs/DIVERGENCES.md) D-018.
 
 ### Reproducing Box2D bit for bit
 
 Box2D v3.2 sorts the new broadphase pairs by shape pair key, and the port
 follows that order, so the world does not depend on the tree topology and no
 build tag is needed. Up to v1.0.0 the reference followed the walk of the tree
-and the `box2d_upstream_pairs` tag reproduced it (DIVERGENCES.md D-013).
+and the `box2d_upstream_pairs` tag reproduced it ([docs/DIVERGENCES.md](docs/DIVERGENCES.md) D-013).
 The frozen scene traces are being regenerated against v3.2.
 
 ### SIMD
@@ -243,7 +243,7 @@ be compared with its Box2D counterpart.
 It does not promise the same output bits as Box2D. Both scalar modes share one
 source, and the fixed-point mode forbids some float-oriented operations, so
 those operations change in both modes. Each intentional change is documented with
-its rationale and test coverage in [DIVERGENCES.md](DIVERGENCES.md).
+its rationale and test coverage in [docs/DIVERGENCES.md](docs/DIVERGENCES.md).
 
 `box2d-go` is not affiliated with, endorsed by, or supported by the Box2D
 project. Please report `box2d-go` issues here rather than upstream.

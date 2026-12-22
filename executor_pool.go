@@ -6,6 +6,8 @@ import (
 	"runtime/debug"
 	"sync"
 	"sync/atomic"
+
+	"github.com/dhannyell/box2d-go/internal/cpu"
 )
 
 // taskFunc is the shape of every parallel loop of the reference: a range
@@ -30,7 +32,7 @@ type spinner int
 // spin is one idle turn of a wait loop.
 func (s *spinner) spin() {
 	if *s < idleSpinLimit {
-		cpuPause()
+		cpu.Pause()
 		*s++
 		return
 	}

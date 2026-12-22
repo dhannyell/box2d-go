@@ -230,7 +230,7 @@ func storeImpulsesTaskWideInPlace(startIndex, endIndex int, context *stepContext
 			manifold.RollingImpulse = laneScalarToQ(laneSlots(&constraint.rollingImpulse, nil)[j])
 
 			if hit && contact.simFlags&simEnableHitEvent != 0 {
-				taskContext.hitEventBitSet.setBit(contact.contactId)
+				taskContext.hitEventBitSet.SetBit(contact.contactId)
 				taskContext.hasHitEvents = true
 			}
 		}

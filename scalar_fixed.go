@@ -5,6 +5,7 @@ package b2
 import (
 	"math"
 
+	"github.com/dhannyell/box2d-go/internal/container"
 	"github.com/dhannyell/fixed"
 )
 
@@ -310,7 +311,7 @@ func allocateContactConstraints32(w *world, context *stepContext, colors *[graph
 	for i := range graphColorCount {
 		count += len(colors[i].contacts32)
 	}
-	constraints, mem := arenaSlice[contactConstraint32](&w.arena, count, "contact constraint q32")
+	constraints, mem := container.ArenaSlice[contactConstraint32](&w.arena, count, "contact constraint q32")
 	context.contactConstraintMem32 = mem
 	base := 0
 	for i := range graphColorCount {

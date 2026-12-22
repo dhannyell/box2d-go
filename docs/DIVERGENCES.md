@@ -94,7 +94,7 @@ Numbering is sequential from `D-001` and never reused.
 - Behaviour: `IsValidQ` rejects the two saturation values, and the vector,
   rotation and box checks build on it. In the float mode the reference guard
   applies; see D-017.
-- Test: TestSaturationMarksAValueInvalid in math_test.go
+- Test: TestSaturationMarksAValueInvalid in mode_fixed_external_test.go
 
 ### D-006 A reciprocal becomes a division
 
@@ -155,7 +155,7 @@ Numbering is sequential from `D-001` and never reused.
 
 ### D-010 A generated array becomes a slice
 
-- Files: `array.go`, `broad_phase.go`, `distance.go`, `step.go`,
+- Files: `internal/container/array.go`, `broad_phase.go`, `distance.go`, `step.go`,
   `shape.go`, `body.go`, and `island.go`
 - Tier: T2
 - Reason: C generates typed arrays with macros; Go slices already carry length
@@ -299,7 +299,7 @@ Numbering is sequential from `D-001` and never reused.
   and grouped the normal-impulse expression differently from the reference.
   Both fixes are covered by the regenerated witnesses.
 - Test: `TestConformance`; generation details and exact format are in
-  [tools/conformance/README.md](tools/conformance/README.md)
+  [tools/conformance/README.md](../tools/conformance/README.md)
 
 ### D-019 SIMD contact family
 

@@ -1,5 +1,7 @@
 package b2
 
+import "github.com/dhannyell/box2d-go/internal/container"
+
 // body holds the organizational details that the solver does not use.
 type body struct {
 	name [nameLength + 1]byte
@@ -319,7 +321,7 @@ func CreateBody(worldId WorldId, def *BodyDef) BodyId {
 		setId = awakeSet
 	default:
 		// new set for a sleeping body in its own island
-		setId = w.solverSetIdPool.allocId()
+		setId = w.solverSetIdPool.AllocId()
 		if setId == len(w.solverSets) {
 			w.solverSets = append(w.solverSets, solverSet{setIndex: nullIndex})
 		} else if w.solverSets[setId].setIndex != nullIndex {
@@ -333,7 +335,7 @@ func CreateBody(worldId WorldId, def *BodyDef) BodyId {
 		panic("box2d: the solver set index is out of range")
 	}
 
-	bodyId := w.bodyIdPool.allocId()
+	bodyId := w.bodyIdPool.AllocId()
 
 	flags := motionLockFlags(def.MotionLocks)
 	if def.IsBullet {
@@ -462,7 +464,7 @@ func DestroyBody(bodyId BodyId) {
 		destroyShapeProxy(s, &w.broadPhase)
 
 		// Return shape to free list.
-		w.shapeIdPool.freeId(shapeId)
+		w.shapeIdPool.FreeId(shapeId)
 		s.id = nullIndex
 
 		shapeId = s.nextShapeId
@@ -476,7 +478,7 @@ func DestroyBody(bodyId BodyId) {
 		freeChainData(chain)
 
 		// Return chain to free list.
-		w.chainIdPool.freeId(chainID)
+		w.chainIdPool.FreeId(chainID)
 		chain.id = nullIndex
 
 		chainID = nextChainID
@@ -487,7 +489,7 @@ func DestroyBody(bodyId BodyId) {
 	// Remove body sim from solver set that owns it
 	set := &w.solverSets[b.setIndex]
 	var movedIndex int
-	set.bodySims, movedIndex = removeSwapNoClear(set.bodySims, b.localIndex)
+	set.bodySims, movedIndex = container.RemoveSwapNoClear(set.bodySims, b.localIndex)
 	if movedIndex != nullIndex {
 		// Fix moved body index
 		movedSim := &set.bodySims[b.localIndex]
@@ -501,7 +503,7 @@ func DestroyBody(bodyId BodyId) {
 	// Remove body state from awake set
 	if b.setIndex == awakeSet {
 		var result int
-		set.bodyStates, result = removeSwapNoClear(set.bodyStates, b.localIndex)
+		set.bodyStates, result = container.RemoveSwapNoClear(set.bodyStates, b.localIndex)
 		if result != movedIndex {
 			panic("box2d: the sim and state arrays moved different indices")
 		}
@@ -511,7 +513,7 @@ func DestroyBody(bodyId BodyId) {
 	}
 
 	// Free body and id (preserve body generation)
-	w.bodyIdPool.freeId(b.id)
+	w.bodyIdPool.FreeId(b.id)
 
 	b.setIndex = nullIndex
 	b.localIndex = nullIndex

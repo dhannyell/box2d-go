@@ -4,6 +4,8 @@ import (
 	"math"
 	"runtime"
 	"testing"
+
+	"github.com/dhannyell/box2d-go/internal/container"
 )
 
 // This file measures the scalar penalty of Q32.32 against float64, and the
@@ -1906,9 +1908,9 @@ func BenchmarkUpdateBroadPhasePairsQ(b *testing.B) {
 	w := getWorldFromId(worldId)
 	updateBroadPhasePairs(w, &w.solverContext)
 	w.treeTask.wait()
-	contacts := w.contactIdPool.idCount()
+	contacts := w.contactIdPool.IdCount()
 	// Step grows the arena after the first pass; the bench does the same.
-	w.arena.grow()
+	w.arena.Grow()
 
 	moveAll := func() {
 		for i := range w.shapes {
@@ -1925,7 +1927,7 @@ func BenchmarkUpdateBroadPhasePairsQ(b *testing.B) {
 		w.treeTask.wait()
 	}
 	b.StopTimer()
-	if w.contactIdPool.idCount() != contacts {
+	if w.contactIdPool.IdCount() != contacts {
 		b.Fatal("the pair update created contacts in the steady state")
 	}
 }
@@ -1937,8 +1939,8 @@ type f64BroadPhase struct {
 	bodies    []int
 	keys      []int
 	moveArray []int
-	moveSet   hashSet
-	pairSet   hashSet
+	moveSet   container.HashSet
+	pairSet   container.HashSet
 	pairs     int
 	onPair    func(shapeA, shapeB int)
 }
@@ -1951,7 +1953,7 @@ func (bp *f64BroadPhase) moveAll() {
 }
 
 func (bp *f64BroadPhase) bufferMove(proxyKey int) {
-	if !bp.moveSet.addKey(uint64(proxyKey + 1)) {
+	if !bp.moveSet.AddKey(uint64(proxyKey + 1)) {
 		bp.moveArray = append(bp.moveArray, proxyKey)
 	}
 }
@@ -1973,20 +1975,20 @@ func (bp *f64BroadPhase) findPairs() {
 				return true
 			}
 			if queryProxyType == DynamicBody {
-				if treeType == DynamicBody && proxyKey < queryProxyKey && bp.moveSet.containsKey(uint64(proxyKey+1)) {
+				if treeType == DynamicBody && proxyKey < queryProxyKey && bp.moveSet.ContainsKey(uint64(proxyKey+1)) {
 					return true
 				}
-			} else if bp.moveSet.containsKey(uint64(proxyKey + 1)) {
+			} else if bp.moveSet.ContainsKey(uint64(proxyKey + 1)) {
 				return true
 			}
-			pairKey := shapePairKey(shapeId, queryShapeIndex)
-			if bp.pairSet.containsKey(pairKey) {
+			pairKey := container.ShapePairKey(shapeId, queryShapeIndex)
+			if bp.pairSet.ContainsKey(pairKey) {
 				return true
 			}
 			if bp.bodies[shapeId] == bp.bodies[queryShapeIndex] {
 				return true
 			}
-			bp.pairSet.addKey(pairKey)
+			bp.pairSet.AddKey(pairKey)
 			bp.pairs++
 			if bp.onPair != nil {
 				bp.onPair(min(shapeId, queryShapeIndex), max(shapeId, queryShapeIndex))
@@ -2004,13 +2006,13 @@ func (bp *f64BroadPhase) findPairs() {
 		bp.trees[DynamicBody].query(fatAABB, callback)
 	}
 	bp.moveArray = bp.moveArray[:0]
-	clearSet(&bp.moveSet)
+	container.ClearSet(&bp.moveSet)
 }
 
 // newF64PyramidBroadPhase fills the trees with the fat bounds of the
 // pyramid. The ground is shape 0 on body 0; box i is shape i+1 on body i+1.
 func newF64PyramidBroadPhase() *f64BroadPhase {
-	bp := &f64BroadPhase{moveSet: createSet(16), pairSet: createSet(16)}
+	bp := &f64BroadPhase{moveSet: container.CreateSet(16), pairSet: container.CreateSet(16)}
 	for i := range bp.trees {
 		bp.trees[i] = newF64Tree()
 	}
@@ -2046,8 +2048,8 @@ func BenchmarkUpdateBroadPhasePairsF64(b *testing.B) {
 	if bp.pairs != pairs {
 		b.Fatal("the pair search created pairs in the steady state")
 	}
-	destroySet(&bp.moveSet)
-	destroySet(&bp.pairSet)
+	container.DestroySet(&bp.moveSet)
+	container.DestroySet(&bp.pairSet)
 }
 
 // The distance and the time of impact pairs measure the iterative

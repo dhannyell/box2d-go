@@ -1,5 +1,7 @@
 package b2
 
+import "github.com/dhannyell/box2d-go/internal/container"
+
 // overflowIndex is the color that holds the constraints that do not fit
 // the color limit. It corresponds to B2_OVERFLOW_INDEX in
 // src/constraint_graph.h.
@@ -21,7 +23,7 @@ const forceOverflow = false
 type graphColor struct {
 	// bodySet is indexed by body id, so it is over-sized to encompass
 	// static bodies. The overflow color does not use it.
-	bodySet bitSet
+	bodySet container.BitSet
 
 	// contactSims of the touching contacts in this color.
 	contactSims []contactSim
@@ -62,8 +64,8 @@ func createGraph(graph *constraintGraph, bodyCapacity int) {
 	// No bitset for overflow color.
 	for i := range overflowIndex {
 		color := &graph.colors[i]
-		color.bodySet = createBitSet(bodyCapacity)
-		setBitCountAndClear(&color.bodySet, bodyCapacity)
+		color.bodySet = container.CreateBitSet(bodyCapacity)
+		container.SetBitCountAndClear(&color.bodySet, bodyCapacity)
 	}
 }
 
@@ -74,7 +76,7 @@ func destroyGraph(graph *constraintGraph) {
 		color := &graph.colors[i]
 
 		// The bit set should never be used on the overflow color
-		if i == overflowIndex && color.bodySet.bits != nil {
+		if i == overflowIndex && color.bodySet.Bits != nil {
 			panic("box2d: the overflow color has a body set")
 		}
 
@@ -167,12 +169,12 @@ func removeContactFromGraph(w *world, bodyIdA, bodyIdB, colorIndex, localIndex i
 
 	if colorIndex != overflowIndex {
 		// might clear a bit for a static body, but this has no effect
-		color.bodySet.clearBit(bodyIdA)
-		color.bodySet.clearBit(bodyIdB)
+		color.bodySet.ClearBit(bodyIdA)
+		color.bodySet.ClearBit(bodyIdB)
 	}
 
 	var movedIndex int
-	color.contactSims, movedIndex = removeSwapNoClear(color.contactSims, localIndex)
+	color.contactSims, movedIndex = container.RemoveSwapNoClear(color.contactSims, localIndex)
 	if movedIndex != nullIndex {
 		// Fix index on swapped contact
 		movedContactSim := &color.contactSims[localIndex]
@@ -201,34 +203,34 @@ func assignConstraintColor(graph *constraintGraph, bodyIdA, bodyIdB int, typeA, 
 		// Dynamic constraint colors cannot encroach on colors reserved for static constraints
 		for i := range dynamicColorCount {
 			color := &graph.colors[i]
-			if color.bodySet.getBit(bodyIdA) || color.bodySet.getBit(bodyIdB) {
+			if color.bodySet.GetBit(bodyIdA) || color.bodySet.GetBit(bodyIdB) {
 				continue
 			}
 
-			color.bodySet.setBitGrow(bodyIdA)
-			color.bodySet.setBitGrow(bodyIdB)
+			color.bodySet.SetBitGrow(bodyIdA)
+			color.bodySet.SetBitGrow(bodyIdB)
 			return i
 		}
 	case typeA == DynamicBody:
 		// Static constraint colors build from the end to get higher priority than dyn-dyn constraints
 		for i := overflowIndex - 1; i >= firstStaticColor; i-- {
 			color := &graph.colors[i]
-			if color.bodySet.getBit(bodyIdA) {
+			if color.bodySet.GetBit(bodyIdA) {
 				continue
 			}
 
-			color.bodySet.setBitGrow(bodyIdA)
+			color.bodySet.SetBitGrow(bodyIdA)
 			return i
 		}
 	case typeB == DynamicBody:
 		// Static constraint colors build from the end to get higher priority than dyn-dyn constraints
 		for i := overflowIndex - 1; i >= firstStaticColor; i-- {
 			color := &graph.colors[i]
-			if color.bodySet.getBit(bodyIdB) {
+			if color.bodySet.GetBit(bodyIdB) {
 				continue
 			}
 
-			color.bodySet.setBitGrow(bodyIdB)
+			color.bodySet.SetBitGrow(bodyIdB)
 			return i
 		}
 	}
@@ -289,12 +291,12 @@ func removeJointFromGraph(w *world, bodyIdA, bodyIdB, colorIndex, localIndex int
 
 	if colorIndex != overflowIndex {
 		// May clear static bodies, no effect
-		color.bodySet.clearBit(bodyIdA)
-		color.bodySet.clearBit(bodyIdB)
+		color.bodySet.ClearBit(bodyIdA)
+		color.bodySet.ClearBit(bodyIdB)
 	}
 
 	var movedIndex int
-	color.jointSims, movedIndex = removeSwapNoClear(color.jointSims, localIndex)
+	color.jointSims, movedIndex = container.RemoveSwapNoClear(color.jointSims, localIndex)
 	if movedIndex != nullIndex {
 		// Fix moved joint
 		movedJointSim := &color.jointSims[localIndex]

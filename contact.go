@@ -1,5 +1,7 @@
 package b2
 
+import "github.com/dhannyell/box2d-go/internal/container"
+
 // Contact flags of the cold data. They correspond to b2ContactFlags in
 // src/contact.h. The touching flag arrives with the narrowphase update of
 // the step; the hit event flag arrives with the solver events.
@@ -368,7 +370,7 @@ func createContact(w *world, shapeA, shapeB *shape) {
 	set := &w.solverSets[setIndex]
 
 	// Create the contact key and the contact.
-	contactId := w.contactIdPool.allocId()
+	contactId := w.contactIdPool.AllocId()
 	if contactId == len(w.contacts) {
 		w.contacts = append(w.contacts, contact{})
 	}
@@ -435,7 +437,7 @@ func createContact(w *world, shapeA, shapeB *shape) {
 
 	// Add to the pair set for fast lookup. The reference hosts the set on
 	// the broadphase; it moves there when the broadphase lands.
-	w.broadPhase.pairSet.addKey(shapePairKey(shapeIdA, shapeIdB))
+	w.broadPhase.pairSet.AddKey(container.ShapePairKey(shapeIdA, shapeIdB))
 
 	// Contacts start non-touching. A touching contact later links islands
 	// and moves into the constraint graph.
@@ -465,7 +467,7 @@ func createContact(w *world, shapeA, shapeB *shape) {
 // src/contact.c.
 func destroyContact(w *world, c *contact, wakeBodies bool) {
 	// Remove the pair from the set.
-	w.broadPhase.pairSet.removeKey(shapePairKey(c.shapeIdA, c.shapeIdB))
+	w.broadPhase.pairSet.RemoveKey(container.ShapePairKey(c.shapeIdA, c.shapeIdB))
 
 	edgeA := &c.edges[0]
 	edgeB := &c.edges[1]
@@ -534,7 +536,7 @@ func destroyContact(w *world, c *contact, wakeBodies bool) {
 		}
 		set := &w.solverSets[c.setIndex]
 		var movedIndex int
-		set.contactSims, movedIndex = removeSwapNoClear(set.contactSims, c.localIndex)
+		set.contactSims, movedIndex = container.RemoveSwapNoClear(set.contactSims, c.localIndex)
 		if movedIndex != nullIndex {
 			movedContactSim := &set.contactSims[c.localIndex]
 			movedContact := &w.contacts[movedContactSim.contactId]
@@ -547,7 +549,7 @@ func destroyContact(w *world, c *contact, wakeBodies bool) {
 	c.colorIndex = nullIndex
 	c.localIndex = nullIndex
 
-	w.contactIdPool.freeId(contactId)
+	w.contactIdPool.FreeId(contactId)
 
 	if wakeBodies && touching {
 		wakeBody(w, bodyA)

@@ -3,6 +3,8 @@ package b2
 import (
 	"testing"
 	"unsafe"
+
+	"github.com/dhannyell/box2d-go/internal/container"
 )
 
 // linkTouching creates a contact between the first shapes of two bodies,
@@ -45,8 +47,8 @@ func TestBodyOwnsAnIsland(t *testing.T) {
 	validateSolverSets(w)
 
 	DestroyBody(dynamicId)
-	if w.islandIdPool.idCount() != 0 {
-		t.Errorf("%d islands survive the body", w.islandIdPool.idCount())
+	if w.islandIdPool.IdCount() != 0 {
+		t.Errorf("%d islands survive the body", w.islandIdPool.IdCount())
 	}
 	validateSolverSets(w)
 }
@@ -74,8 +76,8 @@ func TestLinkContactJoinsIslands(t *testing.T) {
 
 	// A-B next: the island of B is bigger and survives.
 	cAB := linkTouching(t, w, idA, idB)
-	if w.islandIdPool.idCount() != 1 {
-		t.Fatalf("%d islands survive the merge, want 1", w.islandIdPool.idCount())
+	if w.islandIdPool.IdCount() != 1 {
+		t.Fatalf("%d islands survive the merge, want 1", w.islandIdPool.IdCount())
 	}
 	for _, b := range []*body{bodyA, bodyB, bodyC} {
 		if b.islandId != islandOfB {
@@ -124,8 +126,8 @@ func TestUnlinkAndSplitSeparateIslands(t *testing.T) {
 
 	splitIsland(w, baseId)
 
-	if w.islandIdPool.idCount() != 2 {
-		t.Fatalf("%d islands survive the split, want 2", w.islandIdPool.idCount())
+	if w.islandIdPool.IdCount() != 2 {
+		t.Fatalf("%d islands survive the split, want 2", w.islandIdPool.IdCount())
 	}
 	if bodyA.islandId != bodyB.islandId {
 		t.Errorf("A and B split apart: islands %d and %d", bodyA.islandId, bodyB.islandId)
@@ -139,8 +141,8 @@ func TestUnlinkAndSplitSeparateIslands(t *testing.T) {
 	if n := len(w.islands[bodyC.islandId].contacts); n != 0 {
 		t.Errorf("the island of C has %d contacts", n)
 	}
-	if w.arena.allocation != 0 {
-		t.Errorf("the split leaves %d bytes in the arena", w.arena.allocation)
+	if container.GetArenaAllocation(&w.arena) != 0 {
+		t.Errorf("the split leaves %d bytes in the arena", container.GetArenaAllocation(&w.arena))
 	}
 	validateIsland(w, bodyA.islandId)
 	validateIsland(w, bodyC.islandId)
@@ -179,7 +181,7 @@ func linkHandJoint(t *testing.T, w *world, idA, idB BodyId) *joint {
 	bodyA := getBodyFullId(w, idA)
 	bodyB := getBodyFullId(w, idB)
 
-	jointId := w.jointIdPool.allocId()
+	jointId := w.jointIdPool.AllocId()
 	if jointId == len(w.joints) {
 		w.joints = append(w.joints, joint{})
 	}
@@ -249,8 +251,8 @@ func TestLinkJointJoinsIslands(t *testing.T) {
 	if len(isl.joints) != 2 || isl.joints[0].jointId != jAB.jointId || isl.joints[1].jointId != jGA.jointId {
 		t.Errorf("the island lists joints %v, want A-B, ground-A", isl.joints)
 	}
-	if w.islandIdPool.idCount() != 1 {
-		t.Errorf("%d islands survive the merge, want 1", w.islandIdPool.idCount())
+	if w.islandIdPool.IdCount() != 1 {
+		t.Errorf("%d islands survive the merge, want 1", w.islandIdPool.IdCount())
 	}
 	validateIsland(w, bodyA.islandId)
 	validateConnectivity(w)
@@ -288,8 +290,8 @@ func TestUnlinkJointSplitsTheIsland(t *testing.T) {
 
 	splitIsland(w, baseId)
 
-	if w.islandIdPool.idCount() != 2 {
-		t.Fatalf("%d islands survive the split, want 2", w.islandIdPool.idCount())
+	if w.islandIdPool.IdCount() != 2 {
+		t.Fatalf("%d islands survive the split, want 2", w.islandIdPool.IdCount())
 	}
 	if bodyA.islandId != bodyB.islandId {
 		t.Errorf("A and B split apart: islands %d and %d", bodyA.islandId, bodyB.islandId)
@@ -325,7 +327,7 @@ func removeHandJointEdges(w *world, j *joint) {
 		b.jointCount -= 1
 	}
 	removeJointFromGraph(w, j.edges[0].bodyId, j.edges[1].bodyId, j.colorIndex, j.localIndex)
-	w.jointIdPool.freeId(j.jointId)
+	w.jointIdPool.FreeId(j.jointId)
 	j.jointId = nullIndex
 	j.setIndex = nullIndex
 }

@@ -4,6 +4,7 @@ package b2_test
 
 import (
 	"math"
+	"testing"
 
 	"github.com/dhannyell/box2d-go"
 )
@@ -26,3 +27,17 @@ func withinQ(a, b, limit b2.Q) bool {
 func resetSaturationCount() {}
 
 func saturationCount() uint64 { return 0 }
+
+const (
+	shapeDistanceWitness uint64 = 13785257025705437457 // v3.2: outputs in frame A
+	timeOfImpactWitness  uint64 = 14841800280018974121
+)
+
+// TestIsValidRayRejectsANaNOrigin keeps the float-only invalid scalar case.
+func TestIsValidRayRejectsANaNOrigin(t *testing.T) {
+	input := ray(pt("0", "0"), pt("1", "0"))
+	input.Origin = b2.Vec2{X: b2.QFromFloat64(math.NaN()), Y: b2.QZero()}
+	if b2.IsValidRay(&input) {
+		t.Error("IsValidRay accepts a NaN origin")
+	}
+}

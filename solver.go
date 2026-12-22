@@ -6,6 +6,8 @@ import (
 	"slices"
 	"sync/atomic"
 	"time"
+
+	"github.com/dhannyell/box2d-go/internal/container"
 )
 
 type solverStageType int
@@ -918,7 +920,7 @@ func finalizeBodiesTask(startIndex, endIndex, workerIndex int, context *stepCont
 		if b.sleepTime.Less(timeToSleep) {
 			// keep island awake
 			islandIndex := isl.localIndex
-			awakeIslandBitSet.setBit(islandIndex)
+			awakeIslandBitSet.SetBit(islandIndex)
 		} else if isl.constraintRemoveCount > 0 {
 			// Body wants to sleep but its island needs splitting first. Track
 			// the sleepiest candidate. Break sleep time ties using the island
@@ -1232,7 +1234,7 @@ func solve(w *world, context *stepContext) {
 
 		// Prepare buffers for bullets
 		context.bulletBodyCount.Store(0)
-		context.bulletBodies, context.bulletBodyMem = arenaSlice[int](&w.arena, awakeBodyCount, "bullet bodies")
+		context.bulletBodies, context.bulletBodyMem = container.ArenaSlice[int](&w.arena, awakeBodyCount, "bullet bodies")
 
 		graph := context.graph
 		colors := &graph.colors
@@ -1289,12 +1291,12 @@ func solve(w *world, context *stepContext) {
 
 		// The joint solve flags the joints that cross a threshold by id.
 		// The contact store flags the contacts with a hit event candidate.
-		jointIdCapacity := w.jointIdPool.idCapacity()
-		contactIdCapacity := w.contactIdPool.idCapacity()
+		jointIdCapacity := w.jointIdPool.IdCapacity()
+		contactIdCapacity := w.contactIdPool.IdCapacity()
 		for i := range w.taskContexts {
 			taskContext := &w.taskContexts[i]
-			setBitCountAndClear(&taskContext.jointStateBitSet, jointIdCapacity)
-			setBitCountAndClear(&taskContext.hitEventBitSet, contactIdCapacity)
+			container.SetBitCountAndClear(&taskContext.jointStateBitSet, jointIdCapacity)
+			container.SetBitCountAndClear(&taskContext.hitEventBitSet, contactIdCapacity)
 			taskContext.hasHitEvents = false
 		}
 		context.anyRestitution.Store(false)
@@ -1310,7 +1312,7 @@ func solve(w *world, context *stepContext) {
 		awakeIslandCount := len(awake.islandSims)
 		for i := range w.workerCount {
 			taskContext := &w.taskContexts[i]
-			setBitCountAndClear(&taskContext.awakeIslandBitSet, awakeIslandCount)
+			container.SetBitCountAndClear(&taskContext.awakeIslandBitSet, awakeIslandCount)
 			taskContext.splitIslandId = nullIndex
 			taskContext.splitSleepTime = QZero()
 			taskContext.sensorHits = taskContext.sensorHits[:0]
@@ -1337,15 +1339,15 @@ func solve(w *world, context *stepContext) {
 		context.contacts = nil
 		context.stages = nil
 		if context.contactConstraintMem32 != nil {
-			w.arena.freeItem(context.contactConstraintMem32)
+			w.arena.FreeItem(context.contactConstraintMem32)
 			context.contactConstraintMem32 = nil
 		}
 		if context.contactConstraintMemWide != nil {
-			w.arena.freeItem(context.contactConstraintMem)
-			w.arena.freeItem(context.contactConstraintMemWide)
+			w.arena.FreeItem(context.contactConstraintMem)
+			w.arena.FreeItem(context.contactConstraintMemWide)
 			context.contactConstraintMemWide = nil
 		} else {
-			w.arena.freeItem(context.contactConstraintMem)
+			w.arena.FreeItem(context.contactConstraintMem)
 		}
 		context.contactConstraintMem = nil
 
@@ -1359,10 +1361,10 @@ func solve(w *world, context *stepContext) {
 		// Gather bits for all joints that have force/torque events
 		jointStateBitSet := &w.taskContexts[0].jointStateBitSet
 		for i := 1; i < len(w.taskContexts); i++ {
-			inPlaceUnion(jointStateBitSet, &w.taskContexts[i].jointStateBitSet)
+			container.InPlaceUnion(jointStateBitSet, &w.taskContexts[i].jointStateBitSet)
 		}
 
-		for k, word := range jointStateBitSet.bits {
+		for k, word := range jointStateBitSet.Bits {
 			for word != 0 {
 				jointId := 64*k + bits.TrailingZeros64(word)
 				j := &w.joints[jointId]
@@ -1408,11 +1410,11 @@ func solve(w *world, context *stepContext) {
 			// Union the worker bits into the bits of worker 0.
 			for i := 1; i < len(w.taskContexts); i++ {
 				if w.taskContexts[i].hasHitEvents {
-					inPlaceUnion(hitEventBitSet, &w.taskContexts[i].hitEventBitSet)
+					container.InPlaceUnion(hitEventBitSet, &w.taskContexts[i].hitEventBitSet)
 				}
 			}
 		}
-		for k, word := range hitEventBitSet.bits {
+		for k, word := range hitEventBitSet.Bits {
 			if !anyHitEvents {
 				break
 			}
@@ -1534,7 +1536,7 @@ func solve(w *world, context *stepContext) {
 	}
 
 	// Need to free this even if no bullets got processed.
-	w.arena.freeItem(context.bulletBodyMem)
+	w.arena.FreeItem(context.bulletBodyMem)
 	context.bulletBodies = nil
 	context.bulletBodyMem = nil
 	context.bulletBodyCount.Store(0)
@@ -1581,13 +1583,13 @@ func solve(w *world, context *stepContext) {
 
 		awakeIslandBitSet := &w.taskContexts[0].awakeIslandBitSet
 		for i := 1; i < w.workerCount; i++ {
-			inPlaceUnion(awakeIslandBitSet, &w.taskContexts[i].awakeIslandBitSet)
+			container.InPlaceUnion(awakeIslandBitSet, &w.taskContexts[i].awakeIslandBitSet)
 		}
 
 		// Need to process in reverse because this moves islands to sleeping solver sets.
 		islands := awake.islandSims
 		for islandIndex := len(islands) - 1; islandIndex >= 0; islandIndex-- {
-			if awakeIslandBitSet.getBit(islandIndex) {
+			if awakeIslandBitSet.GetBit(islandIndex) {
 				// this island is still awake
 				continue
 			}
@@ -1670,7 +1672,7 @@ func runGraphContactBlock(stage *solverStage, context *stepContext, startIndex, 
 // allowing the wide hook to own its separate scratch allocation.
 func allocateContactConstraintsScalar(w *world, context *stepContext, colors *[graphColorCount]graphColor, overflowIndex, activeContactCount int) {
 	contactCount := activeContactCount + len(colors[overflowIndex].contacts)
-	contactConstraints, constraintMem := arenaSlice[contactConstraint](&w.arena, contactCount, "contact constraint")
+	contactConstraints, constraintMem := container.ArenaSlice[contactConstraint](&w.arena, contactCount, "contact constraint")
 	context.contactConstraints = contactConstraints[:activeContactCount:activeContactCount]
 	context.contactConstraintMem = constraintMem
 	contactBase := 0

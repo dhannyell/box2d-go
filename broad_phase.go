@@ -1,6 +1,10 @@
 package b2
 
-import "math/bits"
+import (
+	"math/bits"
+
+	"github.com/dhannyell/box2d-go/internal/container"
+)
 
 // The proxy key packs the body type in the low two bits and the tree
 // proxy id above them. It corresponds to B2_PROXY_KEY and its companions
@@ -67,13 +71,13 @@ type broadPhase struct {
 	tempKeys []uint64
 
 	// pairSet tracks the shape pairs that have a contact.
-	pairSet hashSet
+	pairSet container.HashSet
 }
 
 // createBroadPhase initializes the trees and the pair set. It corresponds
 // to b2CreateBroadPhase in src/broad_phase.c.
 func createBroadPhase(bp *broadPhase) {
-	bp.pairSet = createSet(32)
+	bp.pairSet = container.CreateSet(32)
 
 	bp.trees[StaticBody] = createTree(16)
 	bp.trees[KinematicBody] = createTree(16)
@@ -88,7 +92,7 @@ func destroyBroadPhase(bp *broadPhase) {
 		destroyTree(&bp.trees[i])
 	}
 
-	destroySet(&bp.pairSet)
+	container.DestroySet(&bp.pairSet)
 
 	*bp = broadPhase{}
 }
@@ -189,8 +193,8 @@ func (ctx *pairContext) flushCandidatePairs() {
 		shapeIdB := ctx.batch[i].shapeIdB
 
 		// Cull existing pairs.
-		pairKey := shapePairKey(shapeIdA, shapeIdB)
-		if bp.pairSet.containsKey(pairKey) {
+		pairKey := container.ShapePairKey(shapeIdA, shapeIdB)
+		if bp.pairSet.ContainsKey(pairKey) {
 			continue
 		}
 
