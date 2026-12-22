@@ -189,26 +189,26 @@ arms rotates between rounds.
 
 | workers | port over reference | reference over its x1 | port over its x1 | reference efficiency | port efficiency |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1.76x | 1.00x | 1.00x | 100% | 100% |
-| 2 | 1.63x | 1.73x | 1.87x | 86% | 93% |
-| 4 | 1.65x | 2.91x | 3.10x | 73% | 77% |
-| 8 | 1.81x | 4.19x | 4.08x | 52% | 51% |
+| 1 | 1.29x | 1.00x | 1.00x | 100% | 100% |
+| 2 | 1.20x | 1.74x | 1.86x | 87% | 93% |
+| 4 | 1.26x | 2.92x | 3.00x | 73% | 75% |
+| 8 | 1.37x | 4.23x | 3.97x | 53% | 50% |
 
 Every figure is a geometric mean over the seven scenes: ratios compose by
 multiplication, so an arithmetic mean of them is biased upward. At one worker
-the per-scene ratios run 1.46x to 2.06x; at eight they run 1.71x to 1.95x.
+the per-scene ratios run 1.23x to 1.35x; at eight they run 1.29x to 1.46x.
 
 Solver ms at eight workers:
 
 | scene | bodies | c-avx2 ms | go-avx2 ms | ratio |
 | --- | ---: | ---: | ---: | ---: |
-| joint_grid | 10000 | 439 | 752 | 1.71x |
-| large_pyramid | 5051 | 186 | 328 | 1.76x |
-| many_pyramids | 22001 | 187 | 329 | 1.76x |
-| rain | 1 | 1263 | 2398 | 1.90x |
-| smash | 9601 | 260 | 479 | 1.84x |
-| spinner | 6078 | 1906 | 3718 | 1.95x |
-| tumbler | 2026 | 304 | 536 | 1.76x |
+| joint_grid | 10000 | 436 | 612 | 1.40x |
+| large_pyramid | 5051 | 185 | 265 | 1.43x |
+| many_pyramids | 22001 | 185 | 247 | 1.33x |
+| rain | 1 | 1252 | 1749 | 1.40x |
+| smash | 9601 | 257 | 375 | 1.46x |
+| spinner | 6078 | 1891 | 2492 | 1.32x |
+| tumbler | 2026 | 300 | 386 | 1.29x |
 
 The v3.1.1 sweep, Box2D v3.1.1 against the v1.0.0 port, put the port at 1.35x
 on one worker and 1.29x on eight. Box2D v3.2 takes about half the solver
@@ -217,13 +217,16 @@ the two sweeps do not compare; the port itself got faster. `benchscale`
 refuses `spinner` across the versions because its body count changed.
 
 `benchcmp` prints a repeat spread per scene and marks a scene noisy past five
-percent. Within one round the worst scene spreads nine percent at one
-worker, five at two, twelve at four and twenty at eight. The geometric mean
-of the ratios moves under three percent between rounds. Treat a single scene
+percent. Within one round the worst scene spreads 51 percent at one
+worker, 40 at two, six at four and 29 at eight; the best of three rounds
+drops those repeats. The geometric mean of the ratios moves under four
+percent between rounds, except at two workers, where the reference ran slow
+in the first two rounds and the mean moves six percent. A separate run at two
+workers gave 1.20x again. Treat a single scene
 inside a noisy band as indicative and the geometric mean as the result.
 
-An earlier sweep on a busier machine put the eight-worker ratio at 1.55x and
-the port's efficiency below the reference's. Nothing in the port changed
+An earlier sweep of the v3.1.1 port, on a busier machine, put its
+eight-worker ratio at 1.55x instead of 1.39x. Nothing in the port changed
 between the two; the reference had been measured while the machine was under
 load. A benchmark taken beside other work measures the other work.
 

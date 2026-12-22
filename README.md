@@ -273,30 +273,32 @@ minima, and each figure is a geometric mean over the seven scenes.
 
 | Workers | Port over reference | Reference speedup | Port speedup | Reference efficiency | Port efficiency |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1.76x | 1.00x | 1.00x | 100% | 100% |
-| 2 | 1.63x | 1.73x | 1.87x | 86% | 93% |
-| 4 | 1.65x | 2.91x | 3.10x | 73% | 77% |
-| 8 | 1.81x | 4.19x | 4.08x | 52% | 51% |
+| 1 | 1.29x | 1.00x | 1.00x | 100% | 100% |
+| 2 | 1.20x | 1.74x | 1.86x | 87% | 93% |
+| 4 | 1.26x | 2.92x | 3.00x | 73% | 75% |
+| 8 | 1.37x | 4.23x | 3.97x | 53% | 50% |
 
-The per-scene ratios at one worker run 1.46x to 2.06x; at eight they run
-1.71x to 1.95x. The contact stages are close to the reference: in
-`large_pyramid` at one worker the relax stage takes 187 ms against 167 ms.
-Most of the remaining gap is contact preparation, impulse storage, the
-broad phase and the narrow phase.
+The per-scene ratios at one worker run 1.23x to 1.35x; at eight they run
+1.29x to 1.46x. At one worker, the warm start, solve, relax and restitution
+stages take 7 to 18 percent more time than the reference. The largest parts
+of the remaining gap are the solver stages together, the transform and
+continuous stage, the narrow phase and the pair search. The port gains less
+than the reference from the last four workers, so the ratio is widest at
+eight.
 
-Box2D v3.2 is itself about twice as fast as v3.1.1 on these scenes, so the
-ratio above is wider than the 1.35x the v3.1.1 port held against its own
-reference, even though this port is faster than that one. Five scenes are
+Box2D v3.2 is itself about twice as fast as v3.1.1 on these scenes. The
+v3.1.1 port held 1.35x against its own, slower reference at one worker, so
+a similar ratio here means a much faster port. Five scenes are
 unchanged between the two versions: `joint_grid`, `large_pyramid`, `rain`,
 `smash` and `tumbler`. Over those five, solver time against the v3.1.1 port
 (v1.0.0) is:
 
 | Workers | v3.2 port over v3.1.1 port |
 | ---: | ---: |
-| 1 | 0.67x |
-| 2 | 0.65x |
-| 4 | 0.66x |
-| 8 | 0.68x |
+| 1 | 0.50x |
+| 2 | 0.49x |
+| 4 | 0.51x |
+| 8 | 0.53x |
 
 Over the same five scenes Box2D v3.2 takes 0.51x of the solver time of
 v3.1.1 at one worker and 0.48x at eight.
