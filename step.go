@@ -74,7 +74,7 @@ type stepContext struct {
 	// bodies for the continuous stage. The slice lives in the arena.
 	bulletBodies    []int
 	bulletBodyMem   []byte
-	bulletBodyCount int
+	bulletBodyCount atomic.Int32
 
 	pad0 [64]byte //nolint:unused // Keeps atomicSyncBits on its own cache line.
 

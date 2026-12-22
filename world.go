@@ -1236,11 +1236,6 @@ type taskContext struct {
 	hitEventBitSet bitSet
 	hasHitEvents   bool
 
-	// bulletBodies is the slice of the step's bullet buffer that covers
-	// this worker's body range; the ranges never overlap.
-	bulletBodies    []int
-	bulletBodyCount int
-
 	// pairKeys holds the new shape pair keys this worker found. It keeps
 	// its capacity between steps.
 	pairKeys []uint64

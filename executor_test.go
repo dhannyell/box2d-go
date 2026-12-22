@@ -78,10 +78,10 @@ func TestParallelForCoversTheRangeOnce(t *testing.T) {
 			if atomic.LoadInt32(&state.bad) != 0 {
 				t.Fatalf("workers=%d items=%d: invalid range or worker use", workerCount, itemCount)
 			}
-			wantRanges := 0
-			if itemCount != 0 {
-				rangeSize := (itemCount + min(workerCount, (itemCount+63)/64) - 1) / min(workerCount, (itemCount+63)/64)
-				wantRanges = (itemCount + rangeSize - 1) / rangeSize
+			wantRanges := min(itemCount, 1)
+			if workerCount > 1 {
+				blockSize := max(64, (itemCount+8*workerCount-1)/(8*workerCount))
+				wantRanges = (itemCount + blockSize - 1) / blockSize
 			}
 			if got := int(atomic.LoadInt32(&state.rangeCount)); got != wantRanges {
 				t.Fatalf("workers=%d items=%d: got %d ranges, want %d", workerCount, itemCount, got, wantRanges)
@@ -100,8 +100,13 @@ func TestParallelForCoversTheRangeOnce(t *testing.T) {
 		}
 		context := &stepContext{world: &world{userData: state}}
 		e.parallelFor(itemCount, 1, recordExecutorRange, context)
-		if atomic.LoadInt32(&state.bad) != 0 || atomic.LoadInt32(&state.rangeCount) != int32(workerCount) {
-			t.Fatalf("workers=%d minRange=1: invalid ranges", workerCount)
+		wantRanges := 1
+		if workerCount > 1 {
+			blockSize := (itemCount + 8*workerCount - 1) / (8 * workerCount)
+			wantRanges = (itemCount + blockSize - 1) / blockSize
+		}
+		if got := int(atomic.LoadInt32(&state.rangeCount)); atomic.LoadInt32(&state.bad) != 0 || got != wantRanges {
+			t.Fatalf("workers=%d minRange=1: got %d ranges, want %d", workerCount, got, wantRanges)
 		}
 		for i := range state.counts {
 			if got := atomic.LoadInt32(&state.counts[i]); got != 1 {
@@ -286,8 +291,8 @@ func TestStageTableMatchesTheReferenceSizing(t *testing.T) {
 	requireSolverBlockLayout(t, w.graphBlocks[1:], contactUnits, 4, ((contactUnits-1)>>2)+1, graphContactBlock)
 }
 
-// 97 items over 12 workers round to ranges of 9; the twelfth would start
-// past the end.
+// 97 items over 12 workers make 13 blocks of 8; a block count from the 96
+// allowed blocks would start past the end.
 func TestParallelForNeverStartsPastTheEnd(t *testing.T) {
 	e := &executor{workerCount: 12}
 	e.start(12)
