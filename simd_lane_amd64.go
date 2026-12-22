@@ -57,6 +57,8 @@ func storeBodyRowW(states []bodyState, idx int, row archsimd.Float32x8) {
 
 // gatherBodyW loads one constraint's bodies; null lanes are identities.
 // The transpose is written out twice: a helper with vector arrays copies through the stack.
+//
+//go:alwaysinline
 func gatherBodyW(states []bodyState, indices *[wideWidth]int, b *bodyStateW) {
 	identity := archsimd.LoadFloat32x8Array(&identityBodyRowW)
 	r0 := bodyRowW(states, indices[0], identity)
@@ -97,6 +99,8 @@ func gatherBodyW(states []bodyState, indices *[wideWidth]int, b *bodyStateW) {
 }
 
 // scatterBodyW writes real-lane velocities back.
+//
+//go:alwaysinline
 func scatterBodyW(states []bodyState, indices *[wideWidth]int, b *bodyStateW) {
 	r0 := b.v.x.v
 	r1 := b.v.y.v

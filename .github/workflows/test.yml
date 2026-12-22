@@ -227,6 +227,12 @@ jobs:
       - name: Test
         # The scene traces take minutes on wasm; the native paths run them.
         run: go test -timeout 600s ${{ matrix.goos == 'js' && '-short' || '' }} -tags $TAGS ./...
+      # TinyGo sets purego, which replaces the assembly kernels.
+      - name: Test without assembly
+        if: matrix.path == 'avx2' && matrix.mode == 'float'
+        run: |
+          go vet -tags $TAGS,purego .
+          go test -timeout 600s -short -tags $TAGS,purego .
 
   samples:
     name: samples (${{ matrix.mode }})

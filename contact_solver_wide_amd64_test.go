@@ -199,8 +199,9 @@ func TestWidePrepareStoreAsmMatchGo(t *testing.T) {
 		constraints, states := wideKernelCase(rng, 24, constraintCount)
 		// Bytes after the flag are padding, which only the Go stage clears.
 		flag := unsafe.Offsetof(contactConstraintWide{}.hasRolling)
+		padded := unsafe.Offsetof(contactConstraintWide{}.invMassA) - flag
 		for i := range constraints {
-			clear(unsafe.Slice((*byte)(unsafe.Add(unsafe.Pointer(&constraints[i]), flag)), 8))
+			clear(unsafe.Slice((*byte)(unsafe.Add(unsafe.Pointer(&constraints[i]), flag)), padded))
 		}
 		contacts := wideKernelContacts(rng, 24, constraintCount)
 
