@@ -147,6 +147,49 @@ func (contactId ContactId) GetData() ContactData {
 	}
 }
 
+// bodySimHint is where the narrowphase last found the sim of a body. It can
+// go stale when sims move between sets, so find checks the body id. The zero
+// value holds no hint.
+type bodySimHint struct {
+	// slot is index+1 in the awake set, or -(index+1) in the static set.
+	slot   int32
+	bodyId int32
+}
+
+// find returns the hinted sim, or nil when the hint is stale.
+func (h bodySimHint) find(awakeSims, staticSims []bodySim) *bodySim {
+	sims, i := awakeSims, int(h.slot)-1
+	if h.slot < 0 {
+		sims, i = staticSims, -int(h.slot)-1
+	}
+	if uint(i) < uint(len(sims)) && sims[i].bodyId == int(h.bodyId) {
+		return &sims[i]
+	}
+	return nil
+}
+
+// resolve finds the sim through the body and refreshes the hint.
+func (h *bodySimHint) resolve(w *world, bodyId int) *bodySim {
+	b := &w.bodies[bodyId]
+	*h = bodySimHint{bodyId: int32(bodyId)}
+	switch b.setIndex {
+	case awakeSet:
+		h.slot = int32(b.localIndex + 1)
+	case staticSet:
+		h.slot = -int32(b.localIndex + 1)
+	}
+	return getBodySim(w, b)
+}
+
+// awakeIndex returns the index in the awake set, or nullIndex.
+func (h bodySimHint) awakeIndex() int {
+	return max(int(h.slot)-1, nullIndex)
+}
+
+func (h bodySimHint) isStatic() bool {
+	return h.slot < 0
+}
+
 // contactSim is the warm contact data that the narrowphase and the solver
 // consume. It corresponds to b2ContactSim in src/contact.h.
 type contactSim struct {
@@ -154,6 +197,9 @@ type contactSim struct {
 
 	bodySimIndexA int
 	bodySimIndexB int
+
+	hintA bodySimHint
+	hintB bodySimHint
 
 	shapeIdA int
 	shapeIdB int
