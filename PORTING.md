@@ -152,6 +152,7 @@ upstream counterpart; each one carries the tag that selects it.
 | `simd_lane_amd64.go`, `simd_lane_arm64.go`, `simd_lane_wasm.go`, `simd_lane_generic.go`, `simd_lane_float.go`, `simd_lane_float_archsimd.go`, `simd_lane_gather_generic.go` | `box2d_simd && !box2d_fixed` plus the target | The float lanes: one width and vector type per target, the shared lane algebra, and the body gather of each path. See D-019. |
 | `simd_box_amd64.go`, `simd_box_generic.go` | `box2d_simd && !box2d_fixed` with archsimd on amd64, or the rest | The tree box kernels of `src/simd.h`: the pair union of the refit and the 2x2 overlap test of the pair search. |
 | `simd_lane_fixed.go` | `box2d_simd && box2d_fixed` | The fixed lanes and their body gather, over the fixed module. See D-019. |
+| `simd_lane_integrate_amd64.go`, `simd_lane_integrate_generic.go` | `box2d_simd && !box2d_fixed` with archsimd on amd64, or the rest | The position integration of `src/solver.c`, eight bodies at a time where no lock or speed limit applies. |
 | `executor.go`, `executor_wasm.go`, `executor_pool.go`, `spin_asm.go`, `spin_stub.go` | target | The worker pool and its spin wait; the reference leaves the task system to the caller. See D-016. |
 
 ## Conformance

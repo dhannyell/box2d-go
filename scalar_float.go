@@ -400,14 +400,15 @@ func (r Rot) Mul(o Rot) Rot {
 	}
 }
 
-// Normalize rescales r to unit length. A zero r returns a zero rotation.
+// Normalize rescales r to unit length. A zero r returns a zero rotation. The
+// body works on raw floats to stay inside the inline budget.
 func (r Rot) Normalize() Rot {
-	mag := Q{float32(r.Sin.v*r.Sin.v) + float32(r.Cos.v*r.Cos.v)}.Sqrt()
-	invMag := QZero()
-	if mag.v > 0 {
-		invMag = Q{float32(1 / mag.v)}
+	s, c := r.Sin.v, r.Cos.v
+	inv := float32(math.Sqrt(float64(float32(s*s) + float32(c*c))))
+	if inv > 0 {
+		inv = 1 / inv
 	}
-	return Rot{Sin: Q{float32(r.Sin.v * invMag.v)}, Cos: Q{float32(r.Cos.v * invMag.v)}}
+	return Rot{Sin: Q{float32(s * inv)}, Cos: Q{float32(c * inv)}}
 }
 
 // recip scales by the reciprocal of a denominator. Float mode rounds the

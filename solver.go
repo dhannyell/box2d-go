@@ -139,19 +139,24 @@ func integrateVelocitiesTask(startIndex, endIndex int, context *stepContext) {
 // advances the position deltas of the awake bodies by the sub-step time. It
 // corresponds to b2IntegratePositionsTask in src/solver.c.
 func integratePositionsTask(startIndex, endIndex int, context *stepContext) {
-	states := context.states
-	h := context.h
 	maxLinearSpeed := context.maxLinearVelocity
 	// D-004: MaxRotation is in turns; one turn scales it to radians exactly.
 	maxAngularSpeed := maxRotation.Mul(tau).Mul(context.invDt)
-	maxLinearSpeedSquared := maxLinearSpeed.Mul(maxLinearSpeed)
-	maxAngularSpeedSquared := maxAngularSpeed.Mul(maxAngularSpeed)
 
 	if endIndex < startIndex {
 		panic("box2d: the task range is inverted")
 	}
 
-	for i := startIndex; i < endIndex; i++ {
+	integratePositions(context.states[startIndex:endIndex], context.h, maxLinearSpeed, maxAngularSpeed)
+}
+
+// integratePositionsScalar is the body of integratePositionsTask. The speed
+// limits are per second, the angular one in radians.
+func integratePositionsScalar(states []bodyState, h, maxLinearSpeed, maxAngularSpeed Q) {
+	maxLinearSpeedSquared := maxLinearSpeed.Mul(maxLinearSpeed)
+	maxAngularSpeedSquared := maxAngularSpeed.Mul(maxAngularSpeed)
+
+	for i := range states {
 		state := &states[i]
 
 		v := state.linearVelocity

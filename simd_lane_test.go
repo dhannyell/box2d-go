@@ -499,3 +499,45 @@ func TestScatterBodiesRestoresVelocities(t *testing.T) {
 		}
 	}
 }
+
+// TestIntegratePositionsMatchesScalar compares the wide position integration
+// with its scalar body on groups with locks, capped speeds and a zero rotation.
+func TestIntegratePositionsMatchesScalar(t *testing.T) {
+	r := rand.New(rand.NewSource(1))
+	value := func(limit float32) Q { return Q{(2*r.Float32() - 1) * limit} }
+	const maxLinear, maxAngular = 100, 50
+	flags := [...]uint32{bodyLockLinearX, bodyLockLinearY, bodyLockAngularZ, bodyAllowFastRotation, bodyIsSpeedCapped}
+	for round := range 5000 {
+		got := make([]bodyState, r.Intn(5*wideWidth))
+		for i := range got {
+			got[i] = bodyState{
+				linearVelocity:  Vec2{X: value(60), Y: value(60)},
+				angularVelocity: value(45),
+				deltaPosition:   Vec2{X: value(2), Y: value(2)},
+				deltaRotation:   Rot{Sin: value(1), Cos: value(1)},
+			}
+			// One rare case per body keeps most groups on the wide path.
+			switch r.Intn(60) {
+			case 0:
+				got[i].flags = flags[r.Intn(len(flags))]
+			case 1:
+				got[i].linearVelocity.X = value(300)
+			case 2:
+				got[i].angularVelocity = value(300)
+				got[i].flags = flags[r.Intn(len(flags))]
+			case 3:
+				got[i].angularVelocity = Q{}
+				got[i].deltaRotation = Rot{}
+			}
+		}
+		want := append([]bodyState(nil), got...)
+		h := Q{1.0 / 240}
+		integratePositions(got, h, Q{maxLinear}, Q{maxAngular})
+		integratePositionsScalar(want, h, Q{maxLinear}, Q{maxAngular})
+		for i := range got {
+			if !sameBodyStateBits(got[i], want[i]) {
+				t.Fatalf("round %d body %d of %d = %+v, want %+v", round, i, len(got), got[i], want[i])
+			}
+		}
+	}
+}
