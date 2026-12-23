@@ -101,6 +101,17 @@ Then open `http://localhost:8080`. The full list of controls, platform
 requirements, and instructions for adding a scene are in
 [samples/README.md](samples/README.md).
 
+## Do you need 3D physics?
+
+**[box3d-go](https://github.com/dhannyell/box3d-go)** is the sister project: a
+pure Go port of Box3D, the 3D physics engine from the author of Box2D. It is
+also deterministic, has the same style of API, and runs in the browser too.
+[Open its live demo](https://dhannyell.github.io/box3d-go/).
+
+```sh
+go get github.com/dhannyell/box3d-go
+```
+
 ## Scalar modes and determinism
 
 Both modes are deterministic, but they are different numeric systems and can
